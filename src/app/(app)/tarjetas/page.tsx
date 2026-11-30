@@ -167,7 +167,11 @@ function FormTarjeta({ t, personas }: { t?: Tarjeta; personas: { id: string; nom
     <form action={guardarTarjeta} className="grid grid-cols-2 gap-3" key={t?.id ?? "nueva"}>
       <input type="hidden" name="volver" value="/tarjetas" />
       {t && <input type="hidden" name="id" value={t.id} />}
-      <Campo etiqueta="Nombre" className="col-span-2"><input name="nombre" required defaultValue={t?.nombre} className={claseInput} /></Campo>
+      <Campo etiqueta="Nombre"><input name="nombre" required defaultValue={t?.nombre} className={claseInput} /></Campo>
+      <Campo etiqueta="Últimos 4 dígitos">
+        <input name="ultimos4" inputMode="numeric" maxLength={4} placeholder="6785" defaultValue={(t as { ultimos4?: string | null } | undefined)?.ultimos4 ?? ""} className={claseInput} />
+      </Campo>
+      {(t as { ultimos4?: string | null } | undefined)?.ultimos4 && <input type="hidden" name="tenia_ultimos4" value="1" />}
       <Campo etiqueta="Responsable">
         <Seleccion name="persona_id" vacio="—" valor={t?.persona_id} opciones={personas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))} />
       </Campo>

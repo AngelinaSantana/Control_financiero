@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLICAS = ["/login"];
+// /api/notificaciones la llama el script de Gmail sin sesión; se protege con el token del hogar.
+const PUBLICAS = ["/login", "/api/notificaciones"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

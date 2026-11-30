@@ -73,6 +73,7 @@ function revisar<T extends { error: { message: string } | null }>(r: T): T {
 }
 
 function traducirError(m: string) {
+  if (m.includes("ultimos4") || m.includes("notif_")) return "Falta actualizar la base de datos: en Supabase → SQL Editor ejecuta supabase/migrations/0006_notificaciones.sql.";
   if (m.includes("pagado_con_tarjeta_id") || m.includes("penalidad_pago_anticipado")) return mensajeBase(m);
   if (m.includes("violates foreign key") || m.includes("restrict")) return "No se puede borrar: está en uso.";
   if (m.includes("duplicate key")) return "Ya existe un registro con ese nombre.";
@@ -117,6 +118,14 @@ export async function unirseHogar(fd: FormData) {
   const { error } = await supabase.rpc("unirse_hogar", { p_codigo: txt(fd, "codigo"), p_mi_nombre: txt(fd, "mi_nombre") || "Yo" });
   if (error) redirect(`/hogar?error=${encodeURIComponent(traducirError(error.message))}`);
   redirect("/");
+}
+
+export async function regenerarTokenNotificaciones(fd: FormData) {
+  await ejecutar(fd, async () => {
+    const { supabase } = await contexto();
+    revisar(await supabase.rpc("notif_regenerar_token"));
+    return "Clave nueva creada: vuelve a copiar el script en Gmail";
+  });
 }
 
 export async function actualizarHogar(fd: FormData) {
@@ -390,6 +399,10 @@ export async function guardarTarjeta(fd: FormData) {
       saldo_referencia: numero(fd, "saldo_referencia") ?? 0,
       fecha_referencia: req(fd, "fecha_referencia", "la fecha del saldo"),
     };
+    // Últimos 4 dígitos (migración 0006): solo se envían si se usan, para no romper bases sin la columna
+    const ultimos4 = txt(fd, "ultimos4").replace(/\D/g, "");
+    if (ultimos4 && ultimos4.length !== 4) throw new ErrorUsuario("Los últimos dígitos deben ser 4 números");
+    if (ultimos4 || fd.get("tenia_ultimos4") === "1") (fila as Record<string, unknown>).ultimos4 = ultimos4 || null;
     const id = opc(fd, "id");
     revisar(id ? await supabase.from("tarjetas").update(fila).eq("id", id) : await supabase.from("tarjetas").insert(fila));
     return "Tarjeta guardada";

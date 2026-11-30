@@ -17,6 +17,8 @@ Está basada en el libro `Control_Financiero_Familiar.xlsx` y reproduce sus hoja
 | Resumen / Desviaciones | **Inicio** y **Reportes**: flujo neto, indicadores, planeado vs. real |
 | — (nuevo) | **Personales**: lo que te deben y lo que debes a otras personas |
 | — (nuevo) | **Análisis**: diagnóstico de préstamos y tarjetas, orden recomendado para abonar y simulador de estrategias |
+| — (nuevo) | **Asesor**: chat con Claude que responde con tus datos reales (¿qué pasa si compro esto con esta tarjeta?, ¿qué pago primero?) |
+| — (nuevo) | **Conciliación**: las notificaciones de consumo de Gmail cuadradas con tus gastos |
 | — (nuevo) | **Importar**: sube el PDF del estado de cuenta; Claude extrae los movimientos y tú los revisas antes de registrarlos |
 
 ## Tecnología
@@ -30,12 +32,17 @@ src/
   app/
     (app)/             pantallas con sesión: inicio, movimientos, presupuesto, préstamos…
     (app)/importar/    importación de estados de cuenta (PDF → Claude → revisión)
+    (app)/asesor/      chat con Claude y herramientas sobre los datos
+    (app)/conciliacion/ notificaciones de consumo vs. gastos
+    api/notificaciones/ recibe los correos del script de Gmail (token del hogar)
     login/  hogar/     inicio de sesión; crear hogar o unirse a uno
     acciones.ts        todas las escrituras (Server Actions)
   components/          interfaz reutilizable
   lib/
     finanzas/          cálculos puros (amortización, tarjetas, resumen) + pruebas
     importacion/       lectura de PDF, extracción con Claude y propuestas + pruebas
+    asesor/            herramientas del chat
+    notificaciones/    lector de notificaciones, conciliación y script de Gmail + pruebas
     datos.ts cargas.ts lectura desde Supabase
 supabase/migrations/   esquema SQL completo (tablas, RLS, funciones)
 scripts/importar_excel.py   importación de tu Excel
@@ -46,7 +53,7 @@ scripts/importar_excel.py   importación de tu Excel
 ### 1. Crear la base de datos en Supabase
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
 2. Ve a **SQL Editor**, pega el contenido de `supabase/migrations/0001_esquema.sql` y pulsa **Run**.
-   Si ya lo habías ejecutado antes de esta versión, ejecuta también, en orden, `0002_permisos.sql`, `0003_pagado_con_tarjeta.sql`, `0004_reglas_importacion.sql` y `0005_penalidad_prestamos.sql`. El 0002 da a la app permiso para leer y escribir las tablas (si falta, la app se queda en la pantalla de bienvenida).
+   Si ya lo habías ejecutado antes de esta versión, ejecuta también, en orden, `0002_permisos.sql`, `0003_pagado_con_tarjeta.sql`, `0004_reglas_importacion.sql`, `0005_penalidad_prestamos.sql` y `0006_notificaciones.sql`. El 0002 da a la app permiso para leer y escribir las tablas (si falta, la app se queda en la pantalla de bienvenida).
 3. En **Authentication → Providers → Email**, deja activado Email. Si no quieres confirmar el correo al registrarte, desactiva "Confirm email".
 4. En **Project Settings → API** copia la *Project URL* y la *anon public key*.
 
@@ -88,7 +95,23 @@ cargo/interés, gasto, ingreso, cuota de préstamo o ignorar) que se puede corre
 vienen marcados para ignorar, y al importar un estado de tarjeta se puede actualizar su saldo conocido al saldo del corte.
 Costo aproximado: unos centavos de dólar por estado de cuenta.
 
-### 6. Publicar (opcional)
+### 6. Asesor (opcional)
+La pantalla **Asesor** usa la misma clave `ANTHROPIC_API_KEY`. Claude responde llamando a herramientas que calculan con los datos
+reales de la app (estado del mes, tarjetas, préstamos, simular una compra, plan de abono, gastos del mes); nunca inventa números.
+Las conversaciones no se guardan en la base de datos. Unos centavos de dólar por pregunta.
+
+### 7. Notificaciones de consumo por correo (opcional)
+1. Ejecuta `supabase/migrations/0006_notificaciones.sql` en Supabase.
+2. En **Tarjetas**, escribe los **últimos 4 dígitos** de cada tarjeta.
+3. En **Configuración → Notificaciones de consumo por correo**, copia el script y pégalo en script.google.com (cada persona en su Gmail);
+   ejecuta la función `instalar`. Cada 10 minutos envía a `/api/notificaciones` los correos de los bancos de la lista `REMITENTES`.
+4. En **Conciliación** cada notificación aparece cuadrada con tus gastos (misma tarjeta, fecha ±3 días, mismo monto; en US$ se tolera el
+   redondeo de la tasa): confirmar, registrar como gasto (con la categoría aprendida del comercio), asignar tarjeta o ignorar.
+
+El Banco Popular se lee con reglas (gratis); otros bancos con Claude (≈1 centavo por correo). El script se identifica con una clave
+secreta del hogar (se puede regenerar en Configuración).
+
+### 8. Publicar (opcional)
 Importa el repositorio en [Vercel](https://vercel.com), agrega las variables `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`, y despliega.
 En Supabase → Authentication → URL Configuration, pon la URL de Vercel como *Site URL*.
 
