@@ -22,6 +22,8 @@ export interface Hogar {
   limite_deuda: Num;
   meses_fondo_emergencia: Num;
   tasa_cambio_usd: Num;
+  /** Clave del script de Gmail (migración 0006). */
+  token_notificaciones?: string | null;
 }
 
 export interface Persona { id: string; nombre: string; es_compartido: boolean; orden: number }
@@ -90,6 +92,8 @@ export interface Tarjeta {
   saldo_referencia: Num;
   fecha_referencia: string;
   activa: boolean;
+  /** Últimos 4 dígitos, para reconocerla en las notificaciones (migración 0006). */
+  ultimos4?: string | null;
 }
 
 export interface MovTarjeta {

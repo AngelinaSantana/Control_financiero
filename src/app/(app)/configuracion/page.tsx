@@ -1,5 +1,6 @@
 import { actualizarHogar, agregarCatalogo } from "@/app/acciones";
 import { BotonEliminar } from "@/components/BotonEliminar";
+import { SeccionNotificaciones } from "@/components/SeccionNotificaciones";
 import { Campo, Encabezado, Mensajes, Panel, claseBoton, claseBotonSec, claseInput } from "@/components/ui";
 import { contexto } from "@/lib/datos";
 import { num } from "@/lib/tipos";
@@ -58,6 +59,8 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           </form>
         </Panel>
       </div>
+
+      <SeccionNotificaciones token={hogar.token_notificaciones} volver={volver} />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Lista titulo="Responsables" tabla="personas" items={personas}
