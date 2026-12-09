@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { guardarMovTarjeta, guardarTarjeta } from "@/app/acciones";
+import { AjusteSaldo } from "@/components/AjusteSaldo";
 import { BotonEliminar } from "@/components/BotonEliminar";
 import { Barra, Campo, Dato, Encabezado, Insignia, Mensajes, Panel, Seleccion, Vacio, claseBoton, claseBotonSec, claseInput } from "@/components/ui";
 import { PrioridadPlan } from "@/components/PrioridadPlan";
@@ -18,6 +19,7 @@ export default async function Tarjetas({ searchParams }: { searchParams: Promise
   const nPersona = mapaNombres(ctx.personas);
   const activas = estadosTarjetas.filter((e) => e.tarjeta.activa);
   const editar = sp.editar ? estadosTarjetas.find((e) => e.tarjeta.id === sp.editar)?.tarjeta : undefined;
+  const ajustar = sp.ajustar ? estadosTarjetas.find((e) => e.tarjeta.id === sp.ajustar) : undefined;
   const nTarjeta = new Map(estadosTarjetas.map((e) => [e.tarjeta.id, e.tarjeta]));
 
   const rd = (n: number, f: number) => n * f;
@@ -45,6 +47,19 @@ export default async function Tarjetas({ searchParams }: { searchParams: Promise
     <>
       <Encabezado titulo="Tarjetas de crédito" subtitulo={`Saldo, utilización, sobregiro e interés. US$ a RD$${num(ctx.hogar.tasa_cambio_usd)}`} />
       <Mensajes error={sp.error} ok={sp.ok} />
+      {ajustar && (
+        <AjusteSaldo
+          key={ajustar.tarjeta.id}
+          tarjetaId={ajustar.tarjeta.id}
+          nombre={ajustar.tarjeta.nombre}
+          moneda={ajustar.tarjeta.moneda}
+          saldoApp={ajustar.saldo}
+          saldoConocido={num(ajustar.tarjeta.saldo_referencia)}
+          fechaConocido={ajustar.tarjeta.fecha_referencia}
+          hoy={hoyISO()}
+          volver="/tarjetas"
+        />
+      )}
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Dato etiqueta="Saldo total (RD$)" valor={dinero(saldo)} detalle={`Límite ${dinero(limite)}`} />
@@ -69,8 +84,9 @@ export default async function Tarjetas({ searchParams }: { searchParams: Promise
                   const nivel = nivelUtilizacion(e.utilizacion);
                   return (
                     <tr key={t.id}>
-                      <td>
+                      <td className="min-w-52">
                         <div className="font-semibold">{t.nombre}</div>
+                        <div className="whitespace-nowrap text-xs text-tenue">Conocido: {dinero(num(t.saldo_referencia), t.moneda)} · {formatoFecha(t.fecha_referencia)}</div>
                         <div className="text-xs text-tenue">Tasa {porcentaje(num(t.tasa_anual))} · {t.moneda === "USD" ? "Dólares" : "Pesos"}</div>
                         {e.sobregiro > 0 && <Insignia tono="malo">Sobregiro {dinero(e.sobregiro, t.moneda)}</Insignia>}
                       </td>
@@ -88,7 +104,10 @@ export default async function Tarjetas({ searchParams }: { searchParams: Promise
                       </td>
                       <td className="whitespace-nowrap">{t.dia_corte ?? "—"} / {t.dia_pago ?? "—"}</td>
                       <td><PrioridadPlan p={plan.porId.get(t.id)} total={plan.total} /></td>
-                      <td><Link href={`/tarjetas?editar=${t.id}`} className="text-xs font-medium text-marca hover:underline">Editar</Link></td>
+                      <td className="whitespace-nowrap">
+                        <Link href={`/tarjetas?ajustar=${t.id}#ajuste`} className="block text-xs font-semibold text-marca hover:underline">Ajustar saldo</Link>
+                        <Link href={`/tarjetas?editar=${t.id}`} className="mt-1 block text-xs text-tenue hover:underline">Editar</Link>
+                      </td>
                     </tr>
                   );
                 })}
