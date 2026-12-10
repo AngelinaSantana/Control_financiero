@@ -75,7 +75,11 @@ export function ChatAsesor() {
   }, []);
 
   function microfono() {
-    if (!dictado.escuchando) { previo.current = texto.trim(); lectura.detener(); }
+    if (!dictado.escuchando) {
+      previo.current = texto.trim();
+      lectura.detener();
+      if (leerAuto) lectura.desbloquear(); // Safari: permite leer la respuesta luego, sin otro toque
+    }
     dictado.iniciar();
   }
 
@@ -91,6 +95,7 @@ export function ChatAsesor() {
   function enviar(pregunta: string) {
     const p = pregunta.trim();
     if (!p || pensando) return;
+    if (leerAuto) lectura.desbloquear();
     setError(null);
     const historial = mensajes;
     setMensajes([...historial, { rol: "usuario", texto: p }]);
@@ -173,7 +178,7 @@ export function ChatAsesor() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-borde px-4 py-2 text-xs text-tenue">
         {lectura.disponible && (
           <label className="inline-flex items-center gap-1.5">
-            <input type="checkbox" checked={leerAuto} onChange={(e) => { setLeerAuto(e.target.checked); guardarPreferencia(CLAVE_LEER, e.target.checked); if (!e.target.checked) lectura.detener(); }} />
+            <input type="checkbox" checked={leerAuto} onChange={(e) => { setLeerAuto(e.target.checked); guardarPreferencia(CLAVE_LEER, e.target.checked); if (e.target.checked) lectura.desbloquear(); else lectura.detener(); }} />
             Leer las respuestas en voz alta
           </label>
         )}

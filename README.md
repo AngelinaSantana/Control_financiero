@@ -111,6 +111,8 @@ Las conversaciones no se guardan en la base de datos. Unos centavos de dólar po
   primero. Botón **Escuchar** en cada respuesta y opción para leerlas en voz alta.
 - El dictado y la lectura usan las funciones de voz del navegador (Chrome, Edge o Safari; gratis). Si el navegador no las tiene,
   usa el micrófono del teclado del celular.
+- **iPad / iPhone (Safari)**: usa el dictado de Siri en español (EE. UU.). Requiere Ajustes → General → Teclado → Activar dictado,
+  y permitir el micrófono (Ajustes → Safari → Micrófono). La lectura en voz alta se activa al tocar el micrófono o Enviar.
 - **Agregar a la pantalla de inicio**: en el celular, menú del navegador → "Agregar a pantalla de inicio" para abrirla como una app.
 
 ### 7. Notificaciones de consumo por correo (opcional)

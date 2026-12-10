@@ -33,6 +33,20 @@ function claseReconocedor(): ClaseReconocedor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/** iPhone, iPad y Mac con Safari (también Chrome en iPhone/iPad, que usa el mismo motor). */
+const esApple = () => typeof navigator !== "undefined" && /apple/i.test(navigator.vendor ?? "");
+
+/**
+ * Idioma del dictado. Safari usa el dictado de Siri, que no tiene "español de República Dominicana":
+ * ahí se usa español de EE. UU. (el más cercano); Chrome sí tiene es-DO.
+ */
+const idiomaDictado = () => (esApple() ? "es-US" : "es-DO");
+
+const ERRORES_APPLE: Record<string, string> = {
+  "not-allowed": "Permite el micrófono: en el iPad, Ajustes → Safari → Micrófono → Permitir, y vuelve a tocar el micrófono.",
+  "service-not-allowed": "Activa el dictado: Ajustes → General → Teclado → Activar dictado (y Siri). Luego vuelve a intentarlo.",
+};
+
 const ERRORES: Record<string, string> = {
   "not-allowed": "Permite el uso del micrófono en el navegador para poder dictar.",
   "service-not-allowed": "El navegador no permite dictar aquí. Usa el micrófono del teclado del celular.",
@@ -46,6 +60,7 @@ export const SIN_DICTADO = "Este navegador no permite dictar. Usa Chrome o Safar
 
 interface Sesion {
   r: Reconocedor;
+  terminado: boolean;
   base: string; // lo dicho en partes anteriores (si el navegador cortó y se reanudó)
   texto: string;
   parado: boolean;
@@ -86,44 +101,65 @@ export function useDictado({ alEscuchar, alTerminar, silencioMs = 2500, esperaMs
     };
   }, []);
 
+  /** Entrega el texto una sola vez y deja el micrófono listo para otra vez. */
+  const finalizar = (s: Sesion) => {
+    if (s.terminado) return;
+    s.terminado = true;
+    clearTimeout(s.reloj);
+    if (sesion.current === s) sesion.current = null;
+    setEscuchando(false);
+    const final = s.texto.trim();
+    if (final) opciones.current.alTerminar?.(final);
+    else if (!s.fallo) setError("No te escuché. Toca el micrófono y habla cerca del micrófono.");
+  };
+
+  /** Deja de escuchar. Si el navegador no avisa que terminó (pasa en Safari), se entrega igual. */
+  const cerrar = (s: Sesion) => {
+    s.parado = true;
+    clearTimeout(s.reloj);
+    try { s.r.stop(); } catch { /* ya estaba detenido */ }
+    s.reloj = setTimeout(() => {
+      try { s.r.abort(); } catch { /* ya estaba detenido */ }
+      finalizar(s);
+    }, 1500);
+  };
+
   /** Termina en `ms` milisegundos si no llega más voz. */
   const programarFin = (s: Sesion, ms: number) => {
     clearTimeout(s.reloj);
-    s.reloj = setTimeout(() => { s.parado = true; s.r.stop(); }, ms);
+    s.reloj = setTimeout(() => cerrar(s), ms);
   };
 
   const escuchar = (s: Sesion, Clase: ClaseReconocedor) => {
     const r = new Clase();
-    r.lang = "es-DO";
+    r.lang = idiomaDictado();
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
     r.onresult = (e) => {
+      if (s.terminado) return;
       const ahora = unirTranscripcion(Array.from(e.results).map((x) => x[0].transcript));
       if (!ahora) return;
       s.texto = [s.base, ahora].filter(Boolean).join(" ");
       opciones.current.alEscuchar?.(s.texto);
-      programarFin(s, opciones.current.silencioMs);
+      if (!s.parado) programarFin(s, opciones.current.silencioMs);
     };
     r.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return; // se reanuda o ya terminó
       s.parado = true;
+      // Al reanudar sin tocar la pantalla, Safari puede negarse: se entrega lo ya dicho sin mostrar error
+      if (s.reanudaciones > 0 && s.texto.trim()) return;
       s.fallo = true;
-      setError(ERRORES[e.error] ?? `No se pudo dictar (${e.error}).`);
+      setError((esApple() && ERRORES_APPLE[e.error]) || ERRORES[e.error] || `No se pudo dictar (${e.error}).`);
     };
     r.onend = () => {
       // El navegador cortó solo (pausa larga o límite de tiempo): seguir escuchando
-      if (!s.parado && s.reanudaciones < 30) {
+      if (!s.parado && !s.terminado && s.reanudaciones < 30) {
         s.base = s.texto;
         s.reanudaciones++;
         try { escuchar(s, Clase); return; } catch { /* no se pudo reanudar: terminar */ }
       }
-      clearTimeout(s.reloj);
-      sesion.current = null;
-      setEscuchando(false);
-      const final = s.texto.trim();
-      if (final) opciones.current.alTerminar?.(final);
-      else if (!s.fallo) setError("No te escuché. Toca el micrófono y habla cerca del teléfono.");
+      finalizar(s);
     };
     s.r = r;
     r.start();
@@ -131,17 +167,14 @@ export function useDictado({ alEscuchar, alTerminar, silencioMs = 2500, esperaMs
 
   const detener = useCallback(() => {
     const s = sesion.current;
-    if (!s) return;
-    s.parado = true;
-    clearTimeout(s.reloj);
-    s.r.stop();
+    if (s && !s.parado) cerrar(s);
   }, []);
 
   const iniciar = useCallback(() => {
     if (sesion.current) { detener(); return; }
     const Clase = claseReconocedor();
     if (!Clase) { setError(SIN_DICTADO); return; }
-    const s = { base: "", texto: "", parado: false, fallo: false, reanudaciones: 0 } as Sesion;
+    const s = { base: "", texto: "", parado: false, fallo: false, terminado: false, reanudaciones: 0 } as Sesion;
     sesion.current = s;
     setError(null);
     setEscuchando(true);
@@ -187,6 +220,7 @@ function enTrozos(texto: string, max = 220): string[] {
 export function useLectura() {
   const [disponible, setDisponible] = useState(false);
   const [leyendo, setLeyendo] = useState<string | null>(null);
+  const desbloqueado = useRef(false);
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) return;
@@ -201,10 +235,25 @@ export function useLectura() {
     setLeyendo(null);
   }, []);
 
+  /**
+   * Safari solo deja hablar en voz alta después de que la persona toca la pantalla.
+   * Llamar al tocar un botón (micrófono, Enviar) para que luego la respuesta se lea sola.
+   */
+  const desbloquear = useCallback(() => {
+    if (!("speechSynthesis" in window) || desbloqueado.current) return;
+    desbloqueado.current = true;
+    try {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
+    } catch { /* sin lectura en voz alta */ }
+  }, []);
+
   const leer = useCallback((id: string, texto: string) => {
     if (!("speechSynthesis" in window)) return;
     const s = window.speechSynthesis;
-    s.cancel();
+    desbloqueado.current = true;
+    if (s.speaking || s.pending) s.cancel();
     const trozos = enTrozos(textoParaLeer(texto));
     if (!trozos.length) return;
     const voz = vozEnEspanol();
@@ -220,7 +269,7 @@ export function useLectura() {
     setLeyendo(id);
   }, []);
 
-  return { disponible, leyendo, leer, detener };
+  return { disponible, leyendo, leer, detener, desbloquear };
 }
 
 // ---------------------------------------------------------------------
