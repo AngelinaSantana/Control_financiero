@@ -106,8 +106,9 @@ Las conversaciones no se guardan en la base de datos. Unos centavos de dólar po
   o escríbelo en una frase. Se precarga el formulario (fecha, monto, concepto, categoría, responsable y tarjeta) y tú confirmas con
   **Registrar**: nada se guarda sin revisarlo. Entiende "ayer", "en dólares" (usa la tasa de Configuración) y "en efectivo".
   Con `ANTHROPIC_API_KEY` lo interpreta Claude (≈1 centavo); sin clave, con reglas sencillas.
-- **Asesor**: micrófono para dictar la pregunta, botón **Escuchar** en cada respuesta, y opciones para leer las respuestas en voz alta
-  y enviar al terminar de dictar.
+- **Asesor**: toca el micrófono una vez y habla: el texto se escribe mientras hablas y, al hacer una pausa (unos 2 segundos),
+  la pregunta se envía sola (toca ■ para enviarla antes). Se puede desmarcar "Enviar sola al terminar de hablar" para revisarla
+  primero. Botón **Escuchar** en cada respuesta y opción para leerlas en voz alta.
 - El dictado y la lectura usan las funciones de voz del navegador (Chrome, Edge o Safari; gratis). Si el navegador no las tiene,
   usa el micrófono del teclado del celular.
 - **Agregar a la pantalla de inicio**: en el celular, menú del navegador → "Agregar a pantalla de inicio" para abrirla como una app.

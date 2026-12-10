@@ -13,9 +13,11 @@ const SUGERENCIAS = [
 ];
 const CLAVE = "asesor-conversacion";
 const CLAVE_LEER = "asesor-leer-en-voz-alta";
-const CLAVE_ENVIAR = "asesor-enviar-al-dictar";
+const CLAVE_ENVIAR = "asesor-enviar-solo"; // activado salvo que se desmarque
 
-const leerPreferencia = (clave: string) => { try { return localStorage.getItem(clave) === "1"; } catch { return false; } };
+const leerPreferencia = (clave: string, porDefecto = false) => {
+  try { const v = localStorage.getItem(clave); return v === null ? porDefecto : v === "1"; } catch { return porDefecto; }
+};
 const guardarPreferencia = (clave: string, v: boolean) => { try { localStorage.setItem(clave, v ? "1" : "0"); } catch { /* sin almacenamiento */ } };
 
 /** Markdown mínimo: **negrita**, listas con - o 1., títulos con #, párrafos. */
@@ -56,7 +58,7 @@ export function ChatAsesor() {
   const fin = useRef<HTMLDivElement>(null);
   const previo = useRef("");
   const [leerAuto, setLeerAuto] = useState(false);
-  const [enviarAlDictar, setEnviarAlDictar] = useState(false);
+  const [enviarAlDictar, setEnviarAlDictar] = useState(true);
   const lectura = useLectura();
   const dictado = useDictado({
     alEscuchar: (t) => setTexto(previo.current ? `${previo.current} ${t}` : t),
@@ -69,7 +71,7 @@ export function ChatAsesor() {
 
   useEffect(() => {
     setLeerAuto(leerPreferencia(CLAVE_LEER));
-    setEnviarAlDictar(leerPreferencia(CLAVE_ENVIAR));
+    setEnviarAlDictar(leerPreferencia(CLAVE_ENVIAR, true));
   }, []);
 
   function microfono() {
@@ -141,7 +143,14 @@ export function ChatAsesor() {
       </div>
 
       {(error ?? dictado.error) && <p role="alert" className="mx-4 mb-2 rounded-lg bg-malo/10 px-3 py-2 text-sm text-malo">{error ?? dictado.error}</p>}
-      {dictado.escuchando && <p aria-live="polite" className="mx-4 mb-2 text-xs font-medium text-malo">Escuchando… habla y haz una pausa al terminar.</p>}
+      {dictado.escuchando && (
+        <p aria-live="polite" className="mx-4 mb-2 flex items-center gap-2 text-xs font-medium text-malo">
+          <span aria-hidden className="size-2 animate-pulse rounded-full bg-malo" />
+          {enviarAlDictar
+            ? "Escuchando… habla con calma; al hacer una pausa se envía sola. Toca ■ para enviarla ya."
+            : "Escuchando… al hacer una pausa queda escrita para que la revises. Toca ■ para terminar."}
+        </p>
+      )}
       <form
         onSubmit={(e) => { e.preventDefault(); enviar(texto); }}
         className="flex items-end gap-2 border-t border-borde p-3"
@@ -171,7 +180,7 @@ export function ChatAsesor() {
         {dictado.disponible && (
           <label className="inline-flex items-center gap-1.5">
             <input type="checkbox" checked={enviarAlDictar} onChange={(e) => { setEnviarAlDictar(e.target.checked); guardarPreferencia(CLAVE_ENVIAR, e.target.checked); }} />
-            Enviar al terminar de dictar
+            Enviar sola al terminar de hablar
           </label>
         )}
         {!dictado.disponible && <span>Para dictar, usa el micrófono del teclado del celular.</span>}
