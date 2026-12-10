@@ -4,6 +4,7 @@ import { regenerarTokenNotificaciones } from "@/app/acciones";
 import { BotonCopiar } from "@/components/BotonCopiar";
 import { Panel, claseBotonSec } from "@/components/ui";
 import { scriptGmail } from "@/lib/notificaciones/script";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 /** Configuración del envío automático de notificaciones de consumo desde Gmail. */
 export async function SeccionNotificaciones({ token, volver }: { token: string | null | undefined; volver: string }) {
@@ -43,7 +44,7 @@ export async function SeccionNotificaciones({ token, volver }: { token: string |
         <BotonCopiar texto={codigo} etiqueta="Copiar script" />
         <form action={regenerarTokenNotificaciones}>
           <input type="hidden" name="volver" value={volver} />
-          <button className={claseBotonSec} title="Si compartiste el script por error: crea una clave nueva (el script anterior deja de funcionar)">Crear clave nueva</button>
+          <BotonEnviar className={claseBotonSec} title="Si compartiste el script por error: crea una clave nueva (el script anterior deja de funcionar)">Crear clave nueva</BotonEnviar>
         </form>
       </div>
       <details className="text-sm">

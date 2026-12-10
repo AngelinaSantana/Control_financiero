@@ -1,6 +1,7 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
+import { FALTA_CLAVE_CLAUDE, hayClaveClaude, mensajeErrorClaude, OPCIONES_CLAUDE } from "@/lib/claude";
 import { cargarDatosAsesor, ejecutarHerramienta, HERRAMIENTAS } from "@/lib/asesor/herramientas";
 import { contexto } from "@/lib/datos";
 
@@ -24,7 +25,7 @@ const MAX_RONDAS = 8;
 
 export async function preguntarAsesor(historial: MensajeChat[], pregunta: string): Promise<RespuestaAsesor> {
   try {
-    if (!process.env.ANTHROPIC_API_KEY) return { ok: false, error: "Falta configurar la clave de Claude (ANTHROPIC_API_KEY) en Vercel." };
+    if (!hayClaveClaude()) return { ok: false, error: FALTA_CLAVE_CLAUDE };
     const texto = pregunta.trim();
     if (!texto) return { ok: false, error: "Escribe tu pregunta." };
     if (texto.length > 2000) return { ok: false, error: "La pregunta es demasiado larga." };
@@ -43,10 +44,8 @@ export async function preguntarAsesor(historial: MensajeChat[], pregunta: string
 
     for (let ronda = 0; ronda < MAX_RONDAS; ronda++) {
       const r = await cliente.beta.messages.create({
-        model: "claude-opus-5-5",
+        ...OPCIONES_CLAUDE,
         max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low" },
         system: SISTEMA,
         tools: HERRAMIENTAS,
@@ -81,11 +80,8 @@ export async function preguntarAsesor(historial: MensajeChat[], pregunta: string
     return { ok: false, error: "La pregunta necesitó demasiados cálculos. Intenta dividirla en partes." };
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e) throw e; // redirect de Next (sesión vencida)
-    if (e instanceof Anthropic.AuthenticationError) return { ok: false, error: "La clave de API de Claude no es válida. Revisa ANTHROPIC_API_KEY en Vercel." };
-    if (e instanceof Anthropic.PermissionDeniedError) return { ok: false, error: "La cuenta de Claude no tiene permiso o no tiene saldo (platform.claude.com → Billing)." };
-    if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "Claude está recibiendo muchas solicitudes. Espera un minuto." };
-    if (e instanceof Anthropic.BadRequestError && /credit|balance/i.test(e.message)) return { ok: false, error: "La cuenta de Claude no tiene saldo. Recarga en platform.claude.com → Billing." };
-    if (e instanceof Anthropic.APIError) return { ok: false, error: `Error de Claude (${e.status ?? "red"}): ${e.message}` };
+    const mensaje = mensajeErrorClaude(e);
+    if (mensaje) return { ok: false, error: mensaje };
     console.error("preguntarAsesor", e);
     return { ok: false, error: "Ocurrió un error inesperado. Intenta de nuevo." };
   }

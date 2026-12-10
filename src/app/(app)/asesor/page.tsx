@@ -2,6 +2,8 @@ import { ChatAsesor } from "@/components/ChatAsesor";
 import { Encabezado, Panel } from "@/components/ui";
 import { contexto } from "@/lib/datos";
 
+export const metadata = { title: "Asesor" };
+
 // Una respuesta con varios cálculos puede tardar; Vercel corta antes por defecto.
 export const maxDuration = 120;
 

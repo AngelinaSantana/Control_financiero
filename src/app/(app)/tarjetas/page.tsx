@@ -10,6 +10,9 @@ import { formatoFecha, hoyISO } from "@/lib/fechas";
 import { nivelUtilizacion } from "@/lib/finanzas/tarjetas";
 import { dinero, porcentaje } from "@/lib/formato";
 import { num, type Tarjeta } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Tarjetas" };
 
 export default async function Tarjetas({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -144,7 +147,7 @@ export default async function Tarjetas({ searchParams }: { searchParams: Promise
             <Campo etiqueta="Descripción">
               <input name="descripcion" className={claseInput} />
             </Campo>
-            <div className="col-span-2"><button className={claseBoton}>Registrar</button></div>
+            <div className="col-span-2"><BotonEnviar className={claseBoton}>Registrar</BotonEnviar></div>
           </form>
           <h3 className="mt-5 mb-2 text-sm font-semibold">Últimos movimientos</h3>
           {recientes.length === 0 ? <p className="text-sm text-tenue">Sin movimientos.</p> : (
@@ -206,7 +209,7 @@ function FormTarjeta({ t, personas }: { t?: Tarjeta; personas: { id: string; nom
       <Campo etiqueta="Saldo conocido"><input name="saldo_referencia" inputMode="decimal" defaultValue={v(t?.saldo_referencia)} className={claseInput} /></Campo>
       <Campo etiqueta="A la fecha"><input type="date" name="fecha_referencia" required defaultValue={t?.fecha_referencia ?? hoyISO()} className={claseInput} /></Campo>
       <p className="col-span-2 text-xs text-tenue">El saldo actual = saldo conocido + consumos − pagos registrados después de esa fecha. Actualízalo con cada estado de cuenta si quieres.</p>
-      <div className="col-span-2"><button className={claseBoton}>{t ? "Guardar" : "Agregar tarjeta"}</button></div>
+      <div className="col-span-2"><BotonEnviar className={claseBoton}>{t ? "Guardar" : "Agregar tarjeta"}</BotonEnviar></div>
     </form>
   );
 }

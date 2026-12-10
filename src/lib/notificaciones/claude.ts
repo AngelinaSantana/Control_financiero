@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { hayClaveClaude, OPCIONES_CLAUDE } from "../claude";
 import type { CorreoBanco, NotificacionLeida } from "./lector";
 
 const Esquema = z.object({
@@ -17,13 +18,11 @@ const Esquema = z.object({
 
 /** Lee con Claude una notificación que las reglas no reconocen. Devuelve null si falla. */
 export async function leerConClaude(correo: CorreoBanco): Promise<NotificacionLeida | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!hayClaveClaude()) return null;
   try {
     const r = await new Anthropic().beta.messages.parse({
-      model: "claude-opus-5-5",
+      ...OPCIONES_CLAUDE,
       max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(Esquema) },
       system:
         "Extraes datos de notificaciones de consumo de bancos de República Dominicana. Las fechas vienen como día/mes/año: conviértelas a YYYY-MM-DD. " +

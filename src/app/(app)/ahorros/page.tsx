@@ -7,6 +7,9 @@ import { resumenAnual, saldosAhorro } from "@/lib/finanzas/resumen";
 import { cargarAnio } from "@/lib/cargas";
 import { dinero } from "@/lib/formato";
 import { num, type FondoAhorro, type MovAhorro } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Ahorros" };
 
 export default async function Ahorros({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -59,7 +62,7 @@ export default async function Ahorros({ searchParams }: { searchParams: Promise<
                 <input type="hidden" name="volver" value="/ahorros" />
                 <input type="hidden" name="id" value={f.id} />
                 <input name="meta" inputMode="decimal" defaultValue={meta || ""} placeholder="Meta" className={`${claseInput} py-1`} aria-label={`Meta de ${f.nombre}`} />
-                <button className={`${claseBotonSec} py-1`}>OK</button>
+                <BotonEnviar className={`${claseBotonSec} py-1`}>OK</BotonEnviar>
               </form>
             </Panel>
           );
@@ -85,13 +88,13 @@ export default async function Ahorros({ searchParams }: { searchParams: Promise<
               <Seleccion name="cuenta_id" vacio="—" opciones={cuentas.map((c) => ({ valor: c.id, etiqueta: c.nombre }))} />
             </Campo>
             <Campo etiqueta="Notas"><input name="notas" className={claseInput} /></Campo>
-            <div className="col-span-2"><button className={claseBoton}>Registrar</button></div>
+            <div className="col-span-2"><BotonEnviar className={claseBoton}>Registrar</BotonEnviar></div>
           </form>
           <form action={agregarCatalogo} className="mt-5 flex gap-2 border-t border-borde pt-4">
             <input type="hidden" name="volver" value="/ahorros" />
             <input type="hidden" name="tabla" value="fondos_ahorro" />
             <input name="nombre" required placeholder="Nuevo fondo (ej. Vacaciones)" className={claseInput} />
-            <button className={claseBotonSec}>Crear</button>
+            <BotonEnviar className={claseBotonSec}>Crear</BotonEnviar>
           </form>
         </Panel>
 

@@ -1,4 +1,6 @@
 import { diasEntre } from "../fechas";
+import { redondear as r2 } from "../numeros";
+import { aRD } from "../numeros";
 
 /**
  * Cuadre entre las notificaciones del banco y los gastos de la app.
@@ -46,10 +48,9 @@ export interface FilaConciliacion {
 }
 
 const n = (v: number | string | null | undefined) => (v === null || v === undefined || v === "" ? 0 : Number(v));
-const r2 = (x: number) => Math.round(x * 100) / 100;
 
 export function montoNotificacionRD(no: Pick<NotificacionRow, "monto" | "moneda">, tasa: number) {
-  return r2(n(no.monto) * (no.moneda === "USD" ? tasa || 1 : 1));
+  return aRD(n(no.monto), no.moneda, tasa);
 }
 
 export function conciliar(notificaciones: NotificacionRow[], gastos: GastoConciliable[], tasa: number) {

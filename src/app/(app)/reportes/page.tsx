@@ -8,6 +8,8 @@ import { desviaciones, resumenAnual, type FilaResumen } from "@/lib/finanzas/res
 import { numero, porcentaje } from "@/lib/formato";
 import { num, type ConceptoPresupuesto, type MontoPresupuesto } from "@/lib/tipos";
 
+export const metadata = { title: "Reportes" };
+
 const FILAS: { clave: keyof FilaResumen; etiqueta: string; tipo?: "pct"; grupo?: string; fuerte?: boolean }[] = [
   { clave: "ingresos", etiqueta: "Ingresos totales", grupo: "Ingresos", fuerte: true },
   { clave: "ingresosFijos", etiqueta: "Fijos" },

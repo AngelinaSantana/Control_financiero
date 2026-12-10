@@ -1,4 +1,5 @@
 import { num, type ConceptoPresupuesto, type Gasto } from "./tipos";
+import { sinAcentos } from "./numeros";
 
 /**
  * ¿Un gasto ya tiene su concepto en el presupuesto?
@@ -14,8 +15,7 @@ const VACIAS = new Set([
 
 export function palabrasClave(nombre: string): Set<string> {
   return new Set(
-    nombre
-      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    sinAcentos(nombre)
       .toLowerCase()
       .replace(/[()[\].,;:/\\#*_-]+/g, " ")
       .split(/\s+/)

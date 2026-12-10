@@ -14,6 +14,9 @@ import { estadoCategoria, fijosSinPresupuesto, type EstadoCategoria } from "@/li
 import {
   QUINCENAS, TIPOS_MOV, esPagoTarjeta, num, type ConceptoPresupuesto, type Gasto, type MontoPresupuesto,
 } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Presupuesto" };
 
 const ESTADOS: Record<EstadoCategoria, { texto: string; tono: "bueno" | "aviso" | "malo" | "normal"; barra: "bueno" | "aviso" | "malo" | "marca" }> = {
   bien: { texto: "Vas bien", tono: "bueno", barra: "bueno" },
@@ -281,7 +284,7 @@ export default async function Presupuesto({ searchParams }: { searchParams: Prom
               </>
             )}
             <div className="col-span-2 flex flex-wrap items-end gap-3 md:col-span-4">
-              <button className={claseBoton}>{editar ? "Guardar cambios" : "Agregar"}</button>
+              <BotonEnviar className={claseBoton}>{editar ? "Guardar cambios" : "Agregar"}</BotonEnviar>
               {editar && <Link href={volver} className={claseBotonSec}>Cancelar</Link>}
             </div>
             {!editar && <p className="col-span-2 text-xs text-tenue md:col-span-4">El monto se copia en cada mes desde el elegido hasta diciembre; luego puedes ajustarlo en la tabla.</p>}
@@ -306,7 +309,7 @@ export default async function Presupuesto({ searchParams }: { searchParams: Prom
             <Campo etiqueta="Hacia">
               <Seleccion name="destino" valor={String(mes)} opciones={opcMeses} />
             </Campo>
-            <button className={claseBotonSec}>Copiar montos</button>
+            <BotonEnviar className={claseBotonSec}>Copiar montos</BotonEnviar>
             <p className="text-xs text-tenue">Reemplaza los montos del mes destino con los del mes de origen, concepto por concepto.</p>
           </form>
         </Panel>

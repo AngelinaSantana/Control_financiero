@@ -2,6 +2,7 @@ import Link from "next/link";
 import { guardarConcepto } from "@/app/acciones";
 import { MESES } from "@/lib/fechas";
 import type { Categoria, Quincena } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 export interface FijoParaAgregar {
   concepto: string;
@@ -55,7 +56,7 @@ export function AgregarAlPresupuesto({ item, anio, desdeMes, categorias, volver,
           {MESES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
         </select>
       </label>
-      <button className="rounded-lg bg-marca px-3 py-1.5 text-sm font-semibold text-white hover:bg-marca-oscuro">Agregar al presupuesto</button>
+      <BotonEnviar className="rounded-lg bg-marca px-3 py-1.5 text-sm font-semibold text-white hover:bg-marca-oscuro">Agregar al presupuesto</BotonEnviar>
       {cancelar && <Link href={cancelar} className="px-2 py-1.5 text-sm text-tenue hover:underline">Ahora no</Link>}
     </form>
   );

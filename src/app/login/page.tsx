@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { iniciarSesion, registrarse } from "@/app/acciones";
 import { Campo, Mensajes, claseBoton, claseInput } from "@/components/ui";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Entrar" };
 
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -17,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
         <Campo etiqueta="Contraseña">
           <input name="password" type="password" required minLength={6} autoComplete={registro ? "new-password" : "current-password"} className={claseInput} />
         </Campo>
-        <button className={claseBoton}>{registro ? "Crear cuenta" : "Entrar"}</button>
+        <BotonEnviar className={claseBoton}>{registro ? "Crear cuenta" : "Entrar"}</BotonEnviar>
       </form>
       <p className="mt-4 text-center text-sm text-tenue">
         {registro ? (

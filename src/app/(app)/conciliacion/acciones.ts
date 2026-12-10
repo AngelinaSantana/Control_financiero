@@ -1,40 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { contexto } from "@/lib/datos";
 import { partes } from "@/lib/fechas";
 import { conceptoDe, patronDe } from "@/lib/importacion/propuestas";
 import { montoNotificacionRD } from "@/lib/notificaciones/conciliacion";
 import { num } from "@/lib/tipos";
+import { ejecutar as ejecutarFormulario, revisar, txt } from "@/lib/formularios";
 
-const txt = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-
-function volverCon(fd: FormData, clave: "ok" | "error", mensaje: string): never {
-  const v = txt(fd, "volver");
-  const url = new URL(v.startsWith("/") ? v : "/conciliacion", "http://x");
-  url.searchParams.delete("ok");
-  url.searchParams.delete("error");
-  url.searchParams.set(clave, mensaje);
-  redirect(url.pathname + url.search);
-}
-
-async function ejecutar(fd: FormData, fn: () => Promise<string>) {
-  let mensaje: string;
-  try {
-    mensaje = await fn();
-  } catch (e) {
-    if (e && typeof e === "object" && "digest" in e) throw e;
-    volverCon(fd, "error", e instanceof Error ? e.message : "Error inesperado");
-  }
-  revalidatePath("/", "layout");
-  volverCon(fd, "ok", mensaje);
-}
-
-const revisar = <T extends { error: { message: string } | null }>(r: T) => {
-  if (r.error) throw new Error(r.error.message);
-  return r;
-};
+const ejecutar = (fd: FormData, fn: () => Promise<string>) => ejecutarFormulario(fd, fn, "/conciliacion");
 
 /** Crea el gasto a partir de la notificación (compra con tarjeta) y recuerda la categoría del comercio. */
 export async function registrarNotificacion(fd: FormData) {

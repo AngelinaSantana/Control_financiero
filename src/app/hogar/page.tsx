@@ -3,6 +3,9 @@ import { cerrarSesion, crearHogar, unirseHogar } from "@/app/acciones";
 import { Campo, Mensajes, claseBoton, claseBotonSec, claseInput } from "@/components/ui";
 import { mensajeBase } from "@/lib/datos";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Tu hogar" };
 
 export default async function Hogar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -29,7 +32,7 @@ export default async function Hogar({ searchParams }: { searchParams: Promise<Re
           <Campo etiqueta="¿Cómo te llamamos?">
             <input name="mi_nombre" required placeholder="Wife" className={claseInput} />
           </Campo>
-          <button className={claseBoton}>Crear hogar</button>
+          <BotonEnviar className={claseBoton}>Crear hogar</BotonEnviar>
         </form>
         <form action={unirseHogar} className="flex flex-col gap-3 rounded-2xl border border-borde bg-superficie p-5 shadow-sm">
           <h2 className="font-semibold">Unirme a un hogar</h2>
@@ -39,11 +42,11 @@ export default async function Hogar({ searchParams }: { searchParams: Promise<Re
           <Campo etiqueta="¿Cómo te llamamos? (usa el mismo nombre que en los datos importados)">
             <input name="mi_nombre" required placeholder="Husband" className={claseInput} />
           </Campo>
-          <button className={claseBoton}>Unirme</button>
+          <BotonEnviar className={claseBoton}>Unirme</BotonEnviar>
         </form>
       </div>
       <form action={cerrarSesion} className="mt-6">
-        <button className={claseBotonSec}>Salir</button>
+        <BotonEnviar className={claseBotonSec}>Salir</BotonEnviar>
       </form>
     </div>
   );

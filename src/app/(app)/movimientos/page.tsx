@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BotonEliminar } from "@/components/BotonEliminar";
-import { FormMovimiento } from "@/components/FormMovimiento";
+import { FormMovimiento, type Inicial } from "@/components/FormMovimiento";
+import { RegistroRapido } from "@/components/RegistroRapido";
 import { AgregarAlPresupuesto } from "@/components/AgregarAlPresupuesto";
 import { PasarFijos } from "@/components/PasarFijos";
 import { Encabezado, Mensajes, Panel, Seleccion, SelectorMes, Vacio, claseBotonSec, claseInput, leerMes } from "@/components/ui";
@@ -9,6 +10,8 @@ import { MESES, anioDe, formatoFecha, mesDe, rangoMes } from "@/lib/fechas";
 import { conceptoCoincidente, esFijoPresupuestable } from "@/lib/presupuesto";
 import { dinero } from "@/lib/formato";
 import { esPagoTarjeta, num, type Gasto, type Ingreso, type Prestamo, type Tarjeta } from "@/lib/tipos";
+
+export const metadata = { title: "Movimientos" };
 
 type SP = Record<string, string | undefined>;
 
@@ -68,6 +71,19 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
   const volver = `${base}${filtros.size ? "&" + filtros : ""}`;
   const formAbierto = !!(sp.nuevo || editar);
 
+  // Valores precargados desde el registro rápido (voz o frase escrita)
+  const dictado: Inicial | null = !editar && sp.v_t
+    ? {
+      fecha: /^\d{4}-\d{2}-\d{2}$/.test(sp.v_fecha ?? "") ? sp.v_fecha : undefined,
+      monto: sp.v_monto && Number.isFinite(Number(sp.v_monto)) ? Number(sp.v_monto) : null,
+      concepto: sp.v_concepto,
+      categoria_id: sp.v_cat ?? null,
+      persona_id: sp.v_persona ?? null,
+      pagado_con_tarjeta_id: sp.v_tarjeta ?? null,
+      notas: sp.v_notas ?? null,
+    }
+    : null;
+
   return (
     <>
       <Encabezado titulo="Movimientos" subtitulo="Registra cada ingreso y gasto real">
@@ -103,13 +119,23 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
         ))}
       </div>
 
-      <details open={formAbierto} className="mb-4 rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5">
+      {!editar && <RegistroRapido tabla={tabla} />}
+
+      <details id="nuevo-movimiento" open={formAbierto} className="mb-4 scroll-mt-28 rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5">
         <summary className="cursor-pointer text-base font-semibold">
           {editar ? "Editar movimiento" : tabla === "gastos" ? "+ Nuevo gasto" : "+ Nuevo ingreso"}
         </summary>
         <div className="mt-4">
+          {dictado && (
+            <div className="aparecer mb-4 rounded-xl border border-marca/30 bg-marca/5 px-4 py-3 text-sm">
+              <p><span className="text-tenue">Entendí:</span> “{sp.v_texto}”</p>
+              <p className="mt-1 font-medium">Revisa los datos y presiona <strong>{tabla === "gastos" ? "Registrar gasto" : "Registrar ingreso"}</strong>. Si algo no está bien, corrígelo aquí.</p>
+              {sp.v_aviso && <p className="mt-1 text-xs text-aviso">{sp.v_aviso}</p>}
+            </div>
+          )}
           <FormMovimiento
-            key={editar?.id ?? "nuevo"}
+            key={editar?.id ?? (dictado ? `dictado-${sp.v_t}` : "nuevo")}
+            inicial={dictado}
             tabla={tabla}
             volver={volver}
             personas={personas}
@@ -159,7 +185,42 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
         </div>
 
         {filas.length === 0 ? <Vacio>No hay {tabla} en este mes.</Vacio> : (
-          <div className="desplazable">
+          <>
+          {/* Celular: lista compacta */}
+          <ul className="-mx-1 divide-y divide-borde md:hidden">
+            {filas.map((f) => {
+              const g = f as Gasto;
+              const enlace = g.prestamo_id
+                ? `Cuota de ${nPrestamo.get(g.prestamo_id)}`
+                : g.tarjeta_id
+                  ? `Pago a ${nTarjeta.get(g.tarjeta_id)} (no suma)`
+                  : g.pagado_con_tarjeta_id
+                    ? `Con ${nTarjeta.get(g.pagado_con_tarjeta_id)}`
+                    : null;
+              return (
+                <li key={f.id} className="flex items-start gap-3 px-1 py-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{f.concepto}</div>
+                    <div className="mt-0.5 text-xs text-tenue">
+                      {formatoFecha(f.fecha)} · {nCat.get(f.categoria_id ?? "") ?? "Sin categoría"}
+                      {f.persona_id && <> · {nPersona.get(f.persona_id)}</>}
+                    </div>
+                    {enlace && <div className="mt-0.5 truncate text-xs text-marca">↳ {enlace}</div>}
+                    {f.notas && <div className="mt-0.5 truncate text-xs text-tenue">{f.notas}</div>}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className={`font-semibold tabular-nums ${esPagoTarjeta(g) ? "text-tenue" : ""}`}>{dinero(num(f.monto))}</div>
+                    <div className="mt-1 flex items-center justify-end gap-3">
+                      <Link href={`${volver}&editar=${f.id}#nuevo-movimiento`} className="text-xs font-medium text-marca">Editar</Link>
+                      <BotonEliminar tabla={tabla} id={f.id} volver={volver} />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {/* Computadora: tabla completa */}
+          <div className="desplazable hidden md:block">
             <table className="tabla">
               <thead>
                 <tr>
@@ -192,7 +253,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
                       <td>{f.quincena}</td>
                       <td className={`num font-semibold ${esPagoTarjeta(g) ? "text-tenue" : ""}`}>{dinero(num(f.monto))}</td>
                       <td className="whitespace-nowrap">
-                        <Link href={`${volver}&editar=${f.id}`} className="mr-3 text-xs font-medium text-marca hover:underline">Editar</Link>
+                        <Link href={`${volver}&editar=${f.id}#nuevo-movimiento`} className="mr-3 text-xs font-medium text-marca hover:underline">Editar</Link>
                         <BotonEliminar tabla={tabla} id={f.id} volver={volver} />
                       </td>
                     </tr>
@@ -201,6 +262,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Panel>
     </>

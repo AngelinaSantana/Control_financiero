@@ -11,8 +11,8 @@ import {
   type PagoPersonal,
   type PrestamoPersonal,
 } from "../tipos";
+import { redondear as r2 } from "../numeros";
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const doce = () => Array.from({ length: 12 }, () => 0);
 
 export const esCategoriaDeuda = (nombre: string | undefined) => !!nombre && nombre.toLowerCase().startsWith("deuda");

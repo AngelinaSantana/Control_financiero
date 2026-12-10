@@ -8,6 +8,8 @@ import { formatoFecha } from "@/lib/fechas";
 import { dinero, porcentaje } from "@/lib/formato";
 import { num } from "@/lib/tipos";
 
+export const metadata = { title: "Préstamos" };
+
 export default async function Prestamos({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const ctx = await contexto();

@@ -4,13 +4,16 @@ import {
 } from "./acciones";
 import { Dato, Encabezado, Insignia, Mensajes, Panel, SelectorMes, Vacio, leerMes } from "@/components/ui";
 import { contexto, leerTodo, mapaNombres } from "@/lib/datos";
-import { formatoFecha, iso, partes, rangoMes } from "@/lib/fechas";
+import { formatoFecha, rangoMes, sumarDias } from "@/lib/fechas";
 import { dinero } from "@/lib/formato";
 import { conceptoDe, patronDe } from "@/lib/importacion/propuestas";
 import {
   conciliar, gastosSinNotificacion, type EstadoConciliacion, type GastoConciliable, type NotificacionRow,
 } from "@/lib/notificaciones/conciliacion";
 import { num, type Gasto, type Tarjeta } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Conciliación" };
 
 type SP = Record<string, string | undefined>;
 
@@ -22,12 +25,6 @@ const ESTADOS: Record<EstadoConciliacion, { texto: string; tono: "bueno" | "avis
   registrada: { texto: "Registrada", tono: "bueno" },
   ignorada: { texto: "Ignorada", tono: "normal" },
   rechazada: { texto: "Rechazada por el banco", tono: "normal" },
-};
-
-const desplazar = (fecha: string, dias: number) => {
-  const [a, m, d] = partes(fecha);
-  const f = new Date(Date.UTC(a, m - 1, d + dias));
-  return iso(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate());
 };
 
 export default async function Conciliacion({ searchParams }: { searchParams: Promise<SP> }) {
@@ -61,7 +58,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
   }
 
   const [gastos, tarjetas, reglas] = await Promise.all([
-    leerTodo<Gasto>(supabase, "gastos", (q) => q.gte("fecha", desplazar(desde, -3)).lte("fecha", desplazar(hasta, 3)), { columna: "fecha" }),
+    leerTodo<Gasto>(supabase, "gastos", (q) => q.gte("fecha", sumarDias(desde, -3)).lte("fecha", sumarDias(hasta, 3)), { columna: "fecha" }),
     leerTodo<Tarjeta>(supabase, "tarjetas", (q) => q.eq("activa", true), { columna: "nombre" }),
     leerTodo<{ patron: string; categoria_id: string | null }>(supabase, "reglas_importacion").catch(() => []),
   ]);
@@ -113,7 +110,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
             <form action={confirmarTodas}>
               <input type="hidden" name="volver" value={volver} />
               <input type="hidden" name="pares" value={sugeridas.map((f) => `${f.notificacion.id}:${f.gasto!.id}`).join(",")} />
-              <button className={botonP}>Confirmar las {sugeridas.length} coincidencias</button>
+              <BotonEnviar className={botonP}>Confirmar las {sugeridas.length} coincidencias</BotonEnviar>
             </form>
           )}
         >
@@ -152,7 +149,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
                     {(f.estado === "coincide" || f.estado === "diferencia") && f.gasto && (
                       <form action={confirmarCoincidencia}>
                         <Ocultos id={no.id} /><input type="hidden" name="gasto_id" value={f.gasto.id} />
-                        <button className={botonP}>{f.estado === "coincide" ? "Confirmar" : "Es el mismo gasto"}</button>
+                        <BotonEnviar className={botonP}>{f.estado === "coincide" ? "Confirmar" : "Es el mismo gasto"}</BotonEnviar>
                       </form>
                     )}
                     {(f.estado === "sin_registrar" || f.estado === "diferencia") && (
@@ -169,7 +166,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
                             {tarjetas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                           </select>
                         )}
-                        <button className={f.estado === "sin_registrar" ? botonP : botonS}>{f.estado === "sin_registrar" ? "Registrar gasto" : "Registrar aparte"}</button>
+                        <BotonEnviar className={f.estado === "sin_registrar" ? botonP : botonS}>{f.estado === "sin_registrar" ? "Registrar gasto" : "Registrar aparte"}</BotonEnviar>
                       </form>
                     )}
                     {!no.tarjeta_id && f.estado !== "ignorada" && (
@@ -184,14 +181,14 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
                             <input type="checkbox" name="recordar" defaultChecked className="accent-marca" /> recordar •••• {no.ultimos4}
                           </label>
                         )}
-                        <button className={botonS}>Asignar</button>
+                        <BotonEnviar className={botonS}>Asignar</BotonEnviar>
                       </form>
                     )}
                     {["coincide", "diferencia", "sin_registrar", "rechazada"].includes(f.estado) && (
-                      <form action={ignorarNotificacion}><Ocultos id={no.id} /><button className="px-2 py-1.5 text-sm text-tenue hover:underline">Ignorar</button></form>
+                      <form action={ignorarNotificacion}><Ocultos id={no.id} /><BotonEnviar className="px-2 py-1.5 text-sm text-tenue hover:underline">Ignorar</BotonEnviar></form>
                     )}
                     {["confirmada", "registrada", "ignorada"].includes(f.estado) && (
-                      <form action={deshacerNotificacion}><Ocultos id={no.id} /><button className="px-2 py-1.5 text-sm text-tenue hover:underline">Deshacer</button></form>
+                      <form action={deshacerNotificacion}><Ocultos id={no.id} /><BotonEnviar className="px-2 py-1.5 text-sm text-tenue hover:underline">Deshacer</BotonEnviar></form>
                     )}
                     {f.estado === "sin_registrar" && sugerida && <span className="text-xs text-marca">Categoría sugerida por lo que elegiste antes: {nCat.get(sugerida)}</span>}
                   </div>

@@ -2,6 +2,7 @@ import { guardarMovimiento } from "@/app/acciones";
 import { Campo, Seleccion, claseBoton, claseInput } from "@/components/ui";
 import { hoyISO } from "@/lib/fechas";
 import { QUINCENAS, TIPOS_MOV, num, type Categoria, type Cuenta, type Gasto, type Ingreso, type Persona } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 interface Props {
   tabla: "ingresos" | "gastos";
@@ -13,37 +14,50 @@ interface Props {
   tarjetas?: { id: string; nombre: string }[];
   editar?: Gasto | Ingreso | null;
   miPersonaId?: string | null;
+  /** Valores sugeridos para un movimiento nuevo (p. ej., dictado por voz). */
+  inicial?: Inicial | null;
 }
 
-export function FormMovimiento({ tabla, volver, personas, cuentas, categorias, prestamos = [], tarjetas = [], editar, miPersonaId }: Props) {
+export interface Inicial {
+  fecha?: string;
+  monto?: number | null;
+  concepto?: string;
+  categoria_id?: string | null;
+  persona_id?: string | null;
+  pagado_con_tarjeta_id?: string | null;
+  notas?: string | null;
+}
+
+export function FormMovimiento({ tabla, volver, personas, cuentas, categorias, prestamos = [], tarjetas = [], editar, miPersonaId, inicial }: Props) {
   const esGasto = tabla === "gastos";
   const g = editar as Gasto | null | undefined;
   const hoy = hoyISO();
-  const quincenaHoy = Number(hoy.slice(8, 10)) <= 15 ? "Q1" : "Q2";
+  const fechaNueva = inicial?.fecha ?? hoy;
+  const quincenaHoy = Number(fechaNueva.slice(8, 10)) <= 15 ? "Q1" : "Q2";
   return (
     <form action={guardarMovimiento} className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <input type="hidden" name="tabla" value={tabla} />
       <input type="hidden" name="volver" value={volver} />
       {editar && <input type="hidden" name="id" value={editar.id} />}
       <Campo etiqueta="Fecha">
-        <input type="date" name="fecha" required defaultValue={editar?.fecha ?? hoy} className={claseInput} />
+        <input type="date" name="fecha" required defaultValue={editar?.fecha ?? fechaNueva} className={claseInput} />
       </Campo>
       <Campo etiqueta="Monto (RD$)">
-        <input name="monto" required inputMode="decimal" defaultValue={editar ? num(editar.monto) : ""} placeholder="0.00" className={claseInput} />
+        <input name="monto" required inputMode="decimal" defaultValue={editar ? num(editar.monto) : inicial?.monto ?? ""} placeholder="0.00" className={claseInput} />
       </Campo>
       <Campo etiqueta="Concepto" className="col-span-2">
-        <input name="concepto" required defaultValue={editar?.concepto ?? ""} placeholder={esGasto ? "Supermercado, combustible…" : "Salario quincena 1…"} className={claseInput} />
+        <input name="concepto" required defaultValue={editar?.concepto ?? inicial?.concepto ?? ""} placeholder={esGasto ? "Supermercado, combustible…" : "Salario quincena 1…"} className={claseInput} />
       </Campo>
       <Campo etiqueta="Categoría">
         <Seleccion
           name="categoria_id"
           vacio="—"
-          valor={editar?.categoria_id}
+          valor={editar ? editar.categoria_id : inicial?.categoria_id}
           opciones={categorias.filter((c) => c.tipo === (esGasto ? "gasto" : "ingreso")).map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
         />
       </Campo>
       <Campo etiqueta="Responsable">
-        <Seleccion name="persona_id" vacio="—" valor={editar ? editar.persona_id : miPersonaId} opciones={personas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))} />
+        <Seleccion name="persona_id" vacio="—" valor={editar ? editar.persona_id : inicial?.persona_id ?? miPersonaId} opciones={personas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))} />
       </Campo>
       <Campo etiqueta="Cuenta">
         <Seleccion name="cuenta_id" vacio="—" valor={editar?.cuenta_id} opciones={cuentas.filter((c) => c.activa).map((c) => ({ valor: c.id, etiqueta: c.nombre }))} />
@@ -60,7 +74,7 @@ export function FormMovimiento({ tabla, volver, personas, cuentas, categorias, p
             <Seleccion
               name="pagado_con_tarjeta_id"
               vacio="Efectivo / cuenta bancaria"
-              valor={g?.pagado_con_tarjeta_id}
+              valor={editar ? g?.pagado_con_tarjeta_id : inicial?.pagado_con_tarjeta_id}
               opciones={tarjetas.map((t) => ({ valor: t.id, etiqueta: `Tarjeta: ${t.nombre}` }))}
             />
           </Campo>
@@ -78,10 +92,10 @@ export function FormMovimiento({ tabla, volver, personas, cuentas, categorias, p
         </>
       )}
       <Campo etiqueta="Notas" className="col-span-2">
-        <input name="notas" defaultValue={editar?.notas ?? ""} className={claseInput} />
+        <input name="notas" defaultValue={editar?.notas ?? inicial?.notas ?? ""} className={claseInput} />
       </Campo>
       <div className="col-span-2 flex items-end md:col-span-4">
-        <button className={claseBoton}>{editar ? "Guardar cambios" : esGasto ? "Registrar gasto" : "Registrar ingreso"}</button>
+        <BotonEnviar className={claseBoton}>{editar ? "Guardar cambios" : esGasto ? "Registrar gasto" : "Registrar ingreso"}</BotonEnviar>
       </div>
     </form>
   );

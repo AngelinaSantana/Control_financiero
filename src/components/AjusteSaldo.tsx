@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ajustarSaldoTarjeta } from "@/app/acciones";
+import { dinero } from "@/lib/formato";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 const MOTIVOS = ["Cargo por sobregiro", "Intereses del banco", "Comisión o cargo", "Pago no registrado", "Consumo no registrado", "Otro"];
 
@@ -20,8 +22,6 @@ export function AjusteSaldo({ tarjetaId, nombre, moneda, saldoApp, saldoConocido
   const [real, setReal] = useState("");
   const [modo, setModo] = useState<"ajuste" | "reemplazar">("ajuste");
   const [motivoElegido, setMotivoElegido] = useState<string | null>(null);
-  const signo = moneda === "USD" ? "US$" : "RD$";
-  const f = (n: number) => `${signo}${new Intl.NumberFormat("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
   const valor = Number(real.replace(/,/g, ""));
   const diferencia = real && Number.isFinite(valor) ? Math.round((valor - saldoApp) * 100) / 100 : null;
   // Motivo sugerido según el signo de la diferencia, hasta que la persona elija uno
@@ -35,7 +35,7 @@ export function AjusteSaldo({ tarjetaId, nombre, moneda, saldoApp, saldoConocido
         <div>
           <h2 className="text-base font-semibold">Ajustar {nombre} al saldo real</h2>
           <p className="text-sm text-tenue">
-            En la app: <strong className="text-texto">{f(saldoApp)}</strong> · último saldo conocido {f(saldoConocido)} al {d}/{m}/{a}
+            En la app: <strong className="text-texto">{dinero(saldoApp, moneda)}</strong> · último saldo conocido {dinero(saldoConocido, moneda)} al {d}/{m}/{a}
           </p>
         </div>
         <Link href="/tarjetas" className="text-sm text-tenue hover:underline">Cerrar</Link>
@@ -44,21 +44,21 @@ export function AjusteSaldo({ tarjetaId, nombre, moneda, saldoApp, saldoConocido
       <form action={ajustarSaldoTarjeta} className="grid gap-3 md:grid-cols-4">
         <input type="hidden" name="tarjeta_id" value={tarjetaId} />
         <input type="hidden" name="volver" value={volver} />
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-tenue">Saldo real hoy ({signo})</span>
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="font-medium text-tenue">Saldo real hoy ({moneda === "USD" ? "US$" : "RD$"})</span>
           <input name="saldo_real" required inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} placeholder="54,200.00" className={campo} autoFocus />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">A la fecha</span>
           <input type="date" name="fecha" required defaultValue={hoy} className={campo} />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">Motivo de la diferencia</span>
           <select name="motivo" value={motivo} onChange={(e) => setMotivoElegido(e.target.value)} className={campo} disabled={modo === "reemplazar"}>
             {MOTIVOS.map((x) => <option key={x}>{x}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">Nota (opcional)</span>
           <input name="nota" placeholder="Según la app del banco" className={campo} disabled={modo === "reemplazar"} />
         </label>
@@ -79,12 +79,12 @@ export function AjusteSaldo({ tarjetaId, nombre, moneda, saldoApp, saldoConocido
             {Math.abs(diferencia) < 0.01
               ? "Ya coincide con lo que tiene la app."
               : modo === "ajuste"
-                ? <>Se registrará un <strong>{diferencia > 0 ? "cargo" : "abono"} de {f(Math.abs(diferencia))}</strong> y la tarjeta quedará en <strong>{f(valor)}</strong>.</>
-                : <>El saldo conocido pasará a <strong>{f(valor)}</strong> ({diferencia > 0 ? "+" : "−"}{f(Math.abs(diferencia))} frente a la app).</>}
+                ? <>Se registrará un <strong>{diferencia > 0 ? "cargo" : "abono"} de {dinero(Math.abs(diferencia), moneda)}</strong> y la tarjeta quedará en <strong>{dinero(valor, moneda)}</strong>.</>
+                : <>El saldo conocido pasará a <strong>{dinero(valor, moneda)}</strong> ({diferencia > 0 ? "+" : "−"}{dinero(Math.abs(diferencia), moneda)} frente a la app).</>}
           </p>
         )}
         <div className="md:col-span-4">
-          <button className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro">Guardar ajuste</button>
+          <BotonEnviar className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro">Guardar ajuste</BotonEnviar>
         </div>
       </form>
     </section>

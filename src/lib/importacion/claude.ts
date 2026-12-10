@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { mensajeErrorClaude, OPCIONES_CLAUDE } from "../claude";
 
 /** Lo que Claude devuelve de un estado de cuenta. */
 export const EsquemaEstado = z.object({
@@ -57,10 +58,8 @@ export async function extraerMovimientos(entrada: { texto: string } | { pdfBase6
   let respuesta;
   try {
     respuesta = await cliente.beta.messages.parse({
-      model: "claude-opus-5-5",
+      ...OPCIONES_CLAUDE,
       max_tokens: 20000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(EsquemaEstado) },
       system: SISTEMA,
       messages: [{
@@ -69,13 +68,8 @@ export async function extraerMovimientos(entrada: { texto: string } | { pdfBase6
       }],
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new ErrorExtraccion("La clave de API de Claude no es válida. Revisa ANTHROPIC_API_KEY en Vercel.");
-    if (e instanceof Anthropic.PermissionDeniedError) throw new ErrorExtraccion("La cuenta de Claude no tiene permiso o no tiene saldo. Revisa platform.claude.com → Billing.");
-    if (e instanceof Anthropic.RateLimitError) throw new ErrorExtraccion("Claude está recibiendo muchas solicitudes. Espera un minuto y vuelve a intentar.");
-    if (e instanceof Anthropic.BadRequestError && /credit|balance/i.test(e.message)) {
-      throw new ErrorExtraccion("La cuenta de Claude no tiene saldo. Recarga en platform.claude.com → Billing.");
-    }
-    if (e instanceof Anthropic.APIError) throw new ErrorExtraccion(`Error de Claude (${e.status ?? "red"}): ${e.message}`);
+    const mensaje = mensajeErrorClaude(e);
+    if (mensaje) throw new ErrorExtraccion(mensaje);
     throw e;
   }
 

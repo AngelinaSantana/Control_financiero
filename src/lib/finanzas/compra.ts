@@ -1,6 +1,8 @@
 import { partes, iso, diasEnMes, diasEntre } from "../fechas";
 import { mesesParaSaldar, type EstadoTarjeta } from "./tarjetas";
 import { simular, type Deuda } from "./analisis";
+import { redondear as r2 } from "../numeros";
+import { dineroEntero } from "../formato";
 
 /**
  * "¿Qué pasa si hago esta compra con esta tarjeta?"
@@ -27,7 +29,6 @@ export interface ResultadoCompra {
   alternativas: { tarjeta: string; disponible: number; tasaAnual: number; diasAlCorte: number | null; motivo: string }[];
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Próxima fecha (hoy o después) para un día del mes, ajustando a fin de mes. */
 export function proximaFecha(hoy: string, dia: number | null): { fecha: string; dias: number } | null {
@@ -79,7 +80,7 @@ export function simularCompra(entrada: {
     ? { ...entrada.presupuesto, despues: r2(entrada.presupuesto.gastado + montoRD) }
     : null;
   if (pres && pres.planeado > 0 && pres.despues > pres.planeado) {
-    alertas.push(`Te pasarías del presupuesto de ${pres.categoria} por RD$${Math.round(pres.despues - pres.planeado).toLocaleString("es-DO")}.`);
+    alertas.push(`Te pasarías del presupuesto de ${pres.categoria} por ${dineroEntero(pres.despues - pres.planeado)}.`);
   }
 
   // Otras tarjetas donde cabe sin sobregiro: menor tasa, más disponible y corte más lejano primero
@@ -98,7 +99,7 @@ export function simularCompra(entrada: {
       disponible: r2(disponibleRD),
       tasaAnual: r2(x.tasaMensual * 12),
       diasAlCorte: corte?.dias ?? null,
-      motivo: `Le caben RD$${Math.round(disponibleRD).toLocaleString("es-DO")} sin sobregiro, tasa ${(x.tasaMensual * 1200).toFixed(0)} %${corte ? `, corte en ${corte.dias} días` : ""}.`,
+      motivo: `Le caben ${dineroEntero(disponibleRD)} sin sobregiro, tasa ${(x.tasaMensual * 1200).toFixed(0)} %${corte ? `, corte en ${corte.dias} días` : ""}.`,
     }));
 
   return {

@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { preguntarAsesor, type MensajeChat } from "@/app/(app)/asesor/acciones";
+import { BotonEscuchar, BotonMicrofono, useDictado, useLectura } from "@/components/voz";
 
 const SUGERENCIAS = [
   "Quiero comprar una nevera de RD$35,000 con la tarjeta ISI. ¿En qué me afecta?",
@@ -11,6 +12,11 @@ const SUGERENCIAS = [
   "¿En qué se me fue el dinero este mes?",
 ];
 const CLAVE = "asesor-conversacion";
+const CLAVE_LEER = "asesor-leer-en-voz-alta";
+const CLAVE_ENVIAR = "asesor-enviar-al-dictar";
+
+const leerPreferencia = (clave: string) => { try { return localStorage.getItem(clave) === "1"; } catch { return false; } };
+const guardarPreferencia = (clave: string, v: boolean) => { try { localStorage.setItem(clave, v ? "1" : "0"); } catch { /* sin almacenamiento */ } };
 
 /** Markdown mínimo: **negrita**, listas con - o 1., títulos con #, párrafos. */
 function Formato({ texto }: { texto: string }) {
@@ -48,6 +54,28 @@ export function ChatAsesor() {
   const [error, setError] = useState<string | null>(null);
   const [pensando, startTransition] = useTransition();
   const fin = useRef<HTMLDivElement>(null);
+  const previo = useRef("");
+  const [leerAuto, setLeerAuto] = useState(false);
+  const [enviarAlDictar, setEnviarAlDictar] = useState(false);
+  const lectura = useLectura();
+  const dictado = useDictado({
+    alEscuchar: (t) => setTexto(previo.current ? `${previo.current} ${t}` : t),
+    alTerminar: (t) => {
+      const completo = previo.current ? `${previo.current} ${t}` : t;
+      if (enviarAlDictar) enviar(completo);
+      else setTexto(completo);
+    },
+  });
+
+  useEffect(() => {
+    setLeerAuto(leerPreferencia(CLAVE_LEER));
+    setEnviarAlDictar(leerPreferencia(CLAVE_ENVIAR));
+  }, []);
+
+  function microfono() {
+    if (!dictado.escuchando) { previo.current = texto.trim(); lectura.detener(); }
+    dictado.iniciar();
+  }
 
   // Conservar la conversación mientras la pestaña esté abierta (solo en este navegador)
   useEffect(() => {
@@ -67,7 +95,10 @@ export function ChatAsesor() {
     setTexto("");
     startTransition(async () => {
       const r = await preguntarAsesor(historial, p);
-      if (r.ok) setMensajes((m) => [...m, { rol: "asesor", texto: r.texto }]);
+      if (r.ok) {
+        setMensajes((m) => [...m, { rol: "asesor", texto: r.texto }]);
+        if (leerAuto) lectura.leer(`m-${historial.length + 1}`, r.texto);
+      }
       else { setError(r.error); setMensajes(historial); setTexto(p); }
     });
   }
@@ -90,6 +121,14 @@ export function ChatAsesor() {
           <div key={i} className={`flex ${m.rol === "usuario" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.rol === "usuario" ? "bg-marca text-white" : "bg-fondo"}`}>
               {m.rol === "usuario" ? m.texto : <Formato texto={m.texto} />}
+              {m.rol === "asesor" && lectura.disponible && (
+                <div className="-mb-1 mt-2 flex justify-end border-t border-borde/60 pt-1">
+                  <BotonEscuchar
+                    leyendo={lectura.leyendo === `m-${i}`}
+                    onClick={() => (lectura.leyendo === `m-${i}` ? lectura.detener() : lectura.leer(`m-${i}`, m.texto))}
+                  />
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -101,25 +140,45 @@ export function ChatAsesor() {
         <div ref={fin} />
       </div>
 
-      {error && <p role="alert" className="mx-4 mb-2 rounded-lg bg-malo/10 px-3 py-2 text-sm text-malo">{error}</p>}
+      {(error ?? dictado.error) && <p role="alert" className="mx-4 mb-2 rounded-lg bg-malo/10 px-3 py-2 text-sm text-malo">{error ?? dictado.error}</p>}
+      {dictado.escuchando && <p aria-live="polite" className="mx-4 mb-2 text-xs font-medium text-malo">Escuchando… habla y haz una pausa al terminar.</p>}
       <form
         onSubmit={(e) => { e.preventDefault(); enviar(texto); }}
         className="flex items-end gap-2 border-t border-borde p-3"
       >
+        <BotonMicrofono escuchando={dictado.escuchando} onClick={microfono} disabled={pensando} />
         <textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(texto); } }}
           rows={2}
-          placeholder="Ej.: ¿Me conviene comprar un celular de RD$25,000 con la BSC?"
+          placeholder={dictado.disponible ? "Escribe o toca el micrófono y habla…" : "Ej.: ¿Me conviene comprar un celular de RD$25,000 con la BSC?"}
           aria-label="Tu pregunta"
           className="min-h-11 flex-1 resize-none rounded-xl border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-marca"
         />
         <button disabled={pensando || !texto.trim()} className="rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-oscuro disabled:opacity-50">Enviar</button>
         {mensajes.length > 0 && (
-          <button type="button" onClick={() => { setMensajes([]); setError(null); }} className="px-2 py-2.5 text-xs text-tenue hover:underline">Nueva conversación</button>
+          <button type="button" onClick={() => { setMensajes([]); setError(null); lectura.detener(); }} className="hidden px-2 py-2.5 text-xs text-tenue hover:underline sm:block">Nueva conversación</button>
         )}
       </form>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-borde px-4 py-2 text-xs text-tenue">
+        {lectura.disponible && (
+          <label className="inline-flex items-center gap-1.5">
+            <input type="checkbox" checked={leerAuto} onChange={(e) => { setLeerAuto(e.target.checked); guardarPreferencia(CLAVE_LEER, e.target.checked); if (!e.target.checked) lectura.detener(); }} />
+            Leer las respuestas en voz alta
+          </label>
+        )}
+        {dictado.disponible && (
+          <label className="inline-flex items-center gap-1.5">
+            <input type="checkbox" checked={enviarAlDictar} onChange={(e) => { setEnviarAlDictar(e.target.checked); guardarPreferencia(CLAVE_ENVIAR, e.target.checked); }} />
+            Enviar al terminar de dictar
+          </label>
+        )}
+        {!dictado.disponible && <span>Para dictar, usa el micrófono del teclado del celular.</span>}
+        {mensajes.length > 0 && (
+          <button type="button" onClick={() => { setMensajes([]); setError(null); lectura.detener(); }} className="ml-auto hover:underline sm:hidden">Nueva conversación</button>
+        )}
+      </div>
     </div>
   );
 }

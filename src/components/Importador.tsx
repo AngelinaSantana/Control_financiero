@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { analizarEstado, confirmarImportacion, type ResultadoAnalisis } from "@/app/(app)/importar/acciones";
 import { formatoFecha } from "@/lib/fechas";
 import { ACCIONES_POR_ORIGEN, ETIQUETAS_ACCION, type Accion, type FilaPropuesta } from "@/lib/importacion/propuestas";
+import { dinero } from "@/lib/formato";
 
 type Op = { id: string; nombre: string };
 interface Props {
@@ -15,8 +16,6 @@ interface Props {
   personas: Op[];
 }
 
-const fmt = (n: number, moneda: "DOP" | "USD" = "DOP") =>
-  `${moneda === "USD" ? "US$" : "RD$"}${new Intl.NumberFormat("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 const campo = "w-full rounded-md border border-borde bg-superficie px-2 py-1 text-sm";
 const boton = "inline-flex items-center justify-center rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro disabled:opacity-50";
 
@@ -91,7 +90,7 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
 
       {!analisis && (
         <form onSubmit={leer} className="grid gap-3 rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5 md:grid-cols-4">
-          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm md:col-span-2">
             <span className="font-medium text-tenue">¿De qué tarjeta o cuenta es el estado?</span>
             <select name="origen" required value={origen} onChange={(e) => setOrigen(e.target.value)} className={`${campo} py-2`}>
               <option value="" disabled>Elige…</option>
@@ -103,11 +102,11 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
               </optgroup>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm md:col-span-2">
             <span className="font-medium text-tenue">Estado de cuenta (PDF, máx. 4 MB)</span>
             <input name="archivo" type="file" accept="application/pdf,.pdf" required className={`${campo} py-1.5`} />
           </label>
-          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm md:col-span-2">
             <span className="font-medium text-tenue">Contraseña del PDF (si tiene; muchos bancos usan tu cédula)</span>
             <input name="contrasena" type="password" autoComplete="off" className={`${campo} py-2`} />
           </label>
@@ -142,8 +141,8 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
               <input type="checkbox" checked={actualizarSaldo} onChange={(e) => setActualizarSaldo(e.target.checked)} className="mt-0.5 size-4 accent-marca" />
               <span>
                 Actualizar el <strong>saldo conocido</strong> de {tarjetaOrigen!.nombre} a{" "}
-                <strong>{fmt(saldoSugerido!.saldo_al_corte!, tarjetaOrigen!.moneda)}</strong> al {formatoFecha(analisis.fechaCorte)}
-                {saldoSugerido!.pago_minimo != null && <> y el pago mínimo a {fmt(saldoSugerido!.pago_minimo, tarjetaOrigen!.moneda)}</>}.
+                <strong>{dinero(saldoSugerido!.saldo_al_corte!, tarjetaOrigen!.moneda)}</strong> al {formatoFecha(analisis.fechaCorte)}
+                {saldoSugerido!.pago_minimo != null && <> y el pago mínimo a {dinero(saldoSugerido!.pago_minimo, tarjetaOrigen!.moneda)}</>}.
                 <span className="block text-xs text-tenue">Recomendado: así el saldo incluye intereses y cargos del banco exactamente como en el estado.</span>
               </span>
             </label>
@@ -169,7 +168,7 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
                         {f.duplicado && <div className="mt-1 text-xs font-medium text-aviso">⚠ {f.duplicado}</div>}
                         {f.origenSugerencia === "regla" && <div className="mt-1 text-xs text-marca">Según lo que elegiste antes para este comercio</div>}
                       </td>
-                      <td className="num font-semibold">{fmt(f.monto, f.moneda)}</td>
+                      <td className="num font-semibold">{dinero(f.monto, f.moneda)}</td>
                       <td>
                         <select value={f.accion} onChange={(e) => cambiar(f.id, { accion: e.target.value as Accion })} className={`${campo} w-48 pr-7`} aria-label="Acción">
                           {ACCIONES_POR_ORIGEN[tipoOrigen].map((a) => <option key={a} value={a}>{ETIQUETAS_ACCION[a]}</option>)}

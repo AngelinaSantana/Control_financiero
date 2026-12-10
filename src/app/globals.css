@@ -61,3 +61,18 @@ table.tabla td { padding: 0.5rem; border-bottom: 1px solid var(--borde); vertica
 table.tabla td.num, table.tabla th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.tabla tr:hover td { background: color-mix(in srgb, var(--fondo) 60%, transparent); }
 .desplazable { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Avisos y hojas que aparecen suavemente */
+@keyframes aparecer { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
+.aparecer { animation: aparecer 0.18s ease-out; }
+.subir { animation: subir 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .aparecer, .subir, .animate-spin, .animate-pulse { animation: none; }
+}
+
+/* Foco visible al navegar con teclado */
+:where(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+
+/* Espacio para la barra inferior del celular (incluye el área segura del iPhone) */
+.pie-seguro { padding-bottom: env(safe-area-inset-bottom); }
