@@ -1,3 +1,5 @@
+import { redondear as r2 } from "../numeros";
+import { dineroEntero } from "../formato";
 /**
  * Análisis de deudas y simulador de pago.
  *
@@ -27,7 +29,6 @@ export const NOMBRES_ESTRATEGIA: Record<Estrategia, string> = {
   personalizada: "A mi manera",
 };
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Interés + seguro de un mes con el saldo actual. */
 export const costoMensual = (d: Deuda) => d.saldo * (d.tasaAnual / 12) + (d.saldo > 0 ? d.seguroMensual : 0);
@@ -70,7 +71,6 @@ export const NOMBRES_PASO: Record<Prioridad["paso"], string> = {
   4: "Sin interés",
 };
 
-const rdTexto = (n: number) => `RD$${Math.round(n).toLocaleString("es-DO")}`;
 
 /**
  * Orden de la estrategia Recomendada para el dinero extra:
@@ -118,7 +118,7 @@ export function ordenRecomendado(deudas: Deuda[], disponible: number, opciones: 
     const necesita = necesitaSobregiro.get(d.id)!;
     salida.push(n && n.paso === 2
       ? { id: d.id, puesto: 0, paso: 2, motivo: `Sácala del sobregiro y sáldala completa: ${n.motivo}` }
-      : { id: d.id, puesto: 0, paso: 1, motivo: `Está en sobregiro: primero bajarla a su límite (después de su pago del mes le faltan ${rdTexto(necesita)}): evita cargos extra y cuida tu historial. Luego compite por su costo real (${costoTexto(d)}).` });
+      : { id: d.id, puesto: 0, paso: 1, motivo: `Está en sobregiro: primero bajarla a su límite (después de su pago del mes le faltan ${dineroEntero(necesita)}): evita cargos extra y cuida tu historial. Luego compite por su costo real (${costoTexto(d)}).` });
   }
   const yaListadas = new Set(salida.map((p) => p.id));
   for (const p of nucleo) {
@@ -151,7 +151,7 @@ function ordenNucleo(deudas: Deuda[], disponible: number): Prioridad[] {
     .sort((a, b) => b.tasaAnual - a.tasaAnual || sobregiro(a) - sobregiro(b))
     .forEach((d) => {
       resto -= Math.min(Math.max(resto, 0), sobregiro(d) * (1 + d.penalidad));
-      agregar(d, 1, `Primero bajarla a su límite (sobregiro de ${rdTexto(sobregiro(d))}): evita cargos extra y cuida tu historial. Luego compite por su costo real (${costoTexto(d)}).`);
+      agregar(d, 1, `Primero bajarla a su límite (sobregiro de ${dineroEntero(sobregiro(d))}): evita cargos extra y cuida tu historial. Luego compite por su costo real (${costoTexto(d)}).`);
     });
 
   // Paso 2: saldar ya lo que libera mucho dinero mensual (pago ≥ 8 % del saldo), si alcanza.
@@ -161,7 +161,7 @@ function ordenNucleo(deudas: Deuda[], disponible: number): Prioridad[] {
       const necesita = r2(d.saldo * (1 + d.penalidad));
       if (necesita <= resto + 0.005) {
         resto -= necesita;
-        agregar(d, 2, `Con ${rdTexto(necesita)} la saldas y liberas ${rdTexto(pagoBase(d))} cada mes para las demás deudas.`);
+        agregar(d, 2, `Con ${dineroEntero(necesita)} la saldas y liberas ${dineroEntero(pagoBase(d))} cada mes para las demás deudas.`);
       }
     });
 
@@ -434,7 +434,7 @@ export function diagnosticar(deudas: Deuda[], ingresoMensual: number, limiteDeud
 
   const enSobregiro = tarjetas.filter((d) => sobregiro(d) > 0);
   if (enSobregiro.length) {
-    alertas.push({ nivel: "alto", texto: `${enSobregiro.length} tarjeta(s) en sobregiro por RD$${Math.round(enSobregiro.reduce((s, d) => s + sobregiro(d), 0)).toLocaleString("es-DO")} en total: es lo primero a resolver.` });
+    alertas.push({ nivel: "alto", texto: `${enSobregiro.length} tarjeta(s) en sobregiro por ${dineroEntero(enSobregiro.reduce((s, d) => s + sobregiro(d), 0))} en total: es lo primero a resolver.` });
   }
   for (const d of vivas) {
     const interes = d.saldo * (d.tasaAnual / 12) + d.seguroMensual;
@@ -450,7 +450,7 @@ export function diagnosticar(deudas: Deuda[], ingresoMensual: number, limiteDeud
   // Referencia realista: un préstamo de consolidación que ya tengas (no el más barato, que puede ser especial)
   const consolidacionPrevia = vivas.find((d) => d.tipo === "prestamo" && /consolid/i.test(d.nombre) && d.tasaAnual > 0);
   if (caras.length && caras.reduce((s, d) => s + d.saldo, 0) > 20000) {
-    alertas.push({ nivel: "medio", texto: `Tienes RD$${Math.round(caras.reduce((s, d) => s + d.saldo, 0)).toLocaleString("es-DO")} en tarjetas al ${Math.round(Math.min(...caras.map((d) => d.tasaAnual)) * 100)} % o más.${consolidacionPrevia ? ` Consolidarlas en un préstamo como ${consolidacionPrevia.nombre} (${Math.round(consolidacionPrevia.tasaAnual * 100)} %) podría ahorrarte mucho: simúlalo abajo.` : " Consolidarlas en un préstamo a menor tasa podría ahorrarte mucho: simúlalo abajo."}` });
+    alertas.push({ nivel: "medio", texto: `Tienes ${dineroEntero(caras.reduce((s, d) => s + d.saldo, 0))} en tarjetas al ${Math.round(Math.min(...caras.map((d) => d.tasaAnual)) * 100)} % o más.${consolidacionPrevia ? ` Consolidarlas en un préstamo como ${consolidacionPrevia.nombre} (${Math.round(consolidacionPrevia.tasaAnual * 100)} %) podría ahorrarte mucho: simúlalo abajo.` : " Consolidarlas en un préstamo a menor tasa podría ahorrarte mucho: simúlalo abajo."}` });
   }
 
   return {

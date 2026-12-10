@@ -3,6 +3,9 @@
  * Primero con reglas (rápido y gratis); si no las reconoce, el servidor usa Claude.
  */
 
+import { dmyAISO } from "../fechas";
+import { normalizarTexto } from "../numeros";
+
 export interface NotificacionLeida {
   es_consumo: boolean;
   banco: string | null;
@@ -19,14 +22,6 @@ export interface CorreoBanco { id: string; de: string; asunto: string; fecha?: s
 
 const limpio = (s: string) => s.replace(/ /g, " ").replace(/[ \t]+/g, " ").replace(/\r/g, "");
 const aNumero = (s: string) => Number(s.replace(/,/g, ""));
-
-function fechaISO(dmy: string): string | null {
-  const m = dmy.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (!m) return null;
-  const [d, mes, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  if (mes < 1 || mes > 12 || d < 1 || d > 31) return null;
-  return `${a}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-}
 
 function estatusDe(s: string): NotificacionLeida["estatus"] {
   const t = s.toLowerCase();
@@ -69,7 +64,7 @@ export function leerPopular(correo: CorreoBanco): NotificacionLeida | null {
     banco: "Banco Popular",
     tarjeta_texto: tarjeta ? tarjeta[1].trim() : null,
     ultimos4: tarjeta ? tarjeta[2] : texto.match(/terminada\s+en\s+(\d{4})/i)?.[1] ?? null,
-    fecha: fechaISO(fecha[0]),
+    fecha: dmyAISO(fecha[0]),
     monto: aNumero(monto[2]),
     moneda,
     comercio: comercio.slice(0, 120),
@@ -96,9 +91,8 @@ export function tarjetaDeNotificacion(
     if (porDigitos.length === 1) return porDigitos[0].id;
   }
   if (n.tarjeta_texto) {
-    const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    const palabras = norm(n.tarjeta_texto).split(/\s+/).filter((p) => p.length > 2 && !["visa", "mastercard", "credito", "tarjeta"].includes(p));
-    const candidatas = tarjetas.filter((t) => !t.ultimos4 && palabras.some((p) => norm(t.nombre).includes(p)));
+    const palabras = normalizarTexto(n.tarjeta_texto).split(/\s+/).filter((p) => p.length > 2 && !["visa", "mastercard", "credito", "tarjeta"].includes(p));
+    const candidatas = tarjetas.filter((t) => !t.ultimos4 && palabras.some((p) => normalizarTexto(t.nombre).includes(p)));
     if (candidatas.length === 1) return candidatas[0].id;
   }
   return null;

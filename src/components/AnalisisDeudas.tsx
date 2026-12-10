@@ -2,12 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { GraficaDeuda, type PuntoDeuda } from "@/components/GraficaDeuda";
+import { InsigniaPaso } from "@/components/PrioridadPlan";
+import { Dato } from "@/components/ui";
 import { MESES_CORTOS, partes, sumarMeses } from "@/lib/fechas";
 import {
-  NOMBRES_ESTRATEGIA, NOMBRES_PASO, costoEfectivoAnual, costoMensual, diagnosticar, liberacionPorPeso, ordenRecomendado,
+  NOMBRES_ESTRATEGIA, costoEfectivoAnual, costoMensual, diagnosticar, liberacionPorPeso, ordenRecomendado,
   pagoExigible, planDeAbono, simular, simularActual, simularConsolidacion, sobregiro,
   type Deuda, type Estrategia, type PlanAbono, type ResultadoSimulacion,
 } from "@/lib/finanzas/analisis";
+import { dineroEntero as rd } from "@/lib/formato";
 
 interface Props {
   deudas: Deuda[];
@@ -17,7 +20,6 @@ interface Props {
   hoy: string; // YYYY-MM-DD
 }
 
-const rd = (n: number) => `RD$${new Intl.NumberFormat("es-DO", { maximumFractionDigits: 0 }).format(Math.round(n))}`;
 const pct = (n: number | null) => (n === null || !Number.isFinite(n) ? "—" : `${(n * 100).toFixed(1)} %`);
 const entrada = "w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-sm";
 const tarjeta = "rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5";
@@ -118,10 +120,10 @@ export function AnalisisDeudas({ deudas, ingresoMensual, limiteDeuda, fondo, hoy
       {/* ---------------- Diagnóstico ---------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Dato etiqueta="Deuda total" valor={rd(dx.deudaTotal)} />
-        <Dato etiqueta="Te cuesta al mes" valor={rd(dx.costoMensual)} detalle={`intereses y seguros · ${pct(dx.pctCosto)} del ingreso`} malo={(dx.pctCosto ?? 0) > 0.15} />
-        <Dato etiqueta="Pagos mínimos al mes" valor={rd(dx.pagosMinimos)} detalle={`${pct(dx.pctPagos)} del ingreso (límite ${Math.round(limiteDeuda * 100)} %)`} malo={(dx.pctPagos ?? 0) > limiteDeuda} />
-        <Dato etiqueta="Uso de tarjetas" valor={pct(dx.utilizacionTarjetas)} detalle="sano: menos de 30 %" malo={(dx.utilizacionTarjetas ?? 0) > 0.3} />
-        <Dato etiqueta="Libre de deudas al ritmo actual" valor={actual.mesLibre === null ? "No termina" : etiquetaMes(actual.mesLibre)} detalle={actual.mesLibre === null ? "algún pago no cubre los intereses" : duracion(actual.mesLibre)} malo={actual.mesLibre === null} />
+        <Dato etiqueta="Te cuesta al mes" valor={rd(dx.costoMensual)} detalle={`intereses y seguros · ${pct(dx.pctCosto)} del ingreso`} tono={(dx.pctCosto ?? 0) > 0.15 ? "malo" : "normal"} />
+        <Dato etiqueta="Pagos mínimos al mes" valor={rd(dx.pagosMinimos)} detalle={`${pct(dx.pctPagos)} del ingreso (límite ${Math.round(limiteDeuda * 100)} %)`} tono={(dx.pctPagos ?? 0) > limiteDeuda ? "malo" : "normal"} />
+        <Dato etiqueta="Uso de tarjetas" valor={pct(dx.utilizacionTarjetas)} detalle="sano: menos de 30 %" tono={(dx.utilizacionTarjetas ?? 0) > 0.3 ? "malo" : "normal"} />
+        <Dato etiqueta="Libre de deudas al ritmo actual" valor={actual.mesLibre === null ? "No termina" : etiquetaMes(actual.mesLibre)} detalle={actual.mesLibre === null ? "algún pago no cubre los intereses" : duracion(actual.mesLibre)} tono={actual.mesLibre === null ? "malo" : "normal"} />
       </div>
       <p className="text-xs text-tenue">Ingreso mensual de referencia: {rd(ingresoMensual)} (promedio de los últimos meses con ingresos registrados).</p>
 
@@ -227,8 +229,8 @@ export function AnalisisDeudas({ deudas, ingresoMensual, limiteDeuda, fondo, hoy
       {/* ---------------- Resultado ---------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Dato etiqueta="Libre de deudas" valor={plan.mesLibre === null ? "No termina" : etiquetaMes(plan.mesLibre)} detalle={duracion(plan.mesLibre)} />
-        <Dato etiqueta="Terminas antes" valor={ahorroMeses === null ? "—" : duracion(ahorroMeses)} detalle="que pagando solo los mínimos" bueno={!!ahorroMeses} />
-        <Dato etiqueta="Ahorro en intereses y seguros" valor={rd(actual.mesLibre === null ? 0 : actual.totalCostos - plan.totalCostos)} detalle={actual.mesLibre === null ? "al ritmo actual la deuda no termina" : `pagarías ${rd(plan.totalCostos)} en vez de ${rd(actual.totalCostos)}`} bueno />
+        <Dato etiqueta="Terminas antes" valor={ahorroMeses === null ? "—" : duracion(ahorroMeses)} detalle="que pagando solo los mínimos" tono={ahorroMeses ? "bueno" : "normal"} />
+        <Dato etiqueta="Ahorro en intereses y seguros" valor={rd(actual.mesLibre === null ? 0 : actual.totalCostos - plan.totalCostos)} detalle={actual.mesLibre === null ? "al ritmo actual la deuda no termina" : `pagarías ${rd(plan.totalCostos)} en vez de ${rd(actual.totalCostos)}`} tono="bueno" />
         <Dato etiqueta="Primera deuda que saldas" valor={(() => { const p = Object.entries(plan.saldadoEn).filter(([, m]) => m > 0).sort((a, b) => a[1] - b[1])[0]; return p ? nombre.get(p[0])! : "—"; })()}
           detalle={(() => { const p = Object.entries(plan.saldadoEn).filter(([, m]) => m > 0).sort((a, b) => a[1] - b[1])[0]; return p ? etiquetaMes(p[1]) : undefined; })()} />
       </div>
@@ -297,10 +299,7 @@ export function AnalisisDeudas({ deudas, ingresoMensual, limiteDeuda, fondo, hoy
                     <td className="num">{rd(pagoExigible(d))}<div className="text-xs text-tenue">libera {pct(liberacionPorPeso(d))} del saldo</div></td>
                     <td className="whitespace-nowrap">{mes ? etiquetaMes(mes) : "—"}</td>
                     <td className="text-sm">
-                      <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        p.paso === 1 ? "bg-malo/10 text-malo" : p.paso === 2 ? "bg-bueno/10 text-bueno" : p.paso === 3 ? "bg-marca/10 text-marca" : "bg-fondo text-tenue"}`}>
-                        {NOMBRES_PASO[p.paso]}
-                      </span>
+                      <InsigniaPaso paso={p.paso} className="mb-1" />
                       <span className="block">{p.motivo}</span>
                     </td>
                   </tr>
@@ -374,16 +373,6 @@ export function AnalisisDeudas({ deudas, ingresoMensual, limiteDeuda, fondo, hoy
         Son cálculos con tus datos, no asesoría financiera profesional. Usan interés mensual (tasa ÷ 12), que se aproxima al cálculo por días de los bancos.
         Antes de saldar o consolidar, confirma con el banco el saldo exacto y si cobra penalidad por pago anticipado (puedes anotarla en cada préstamo).
       </p>
-    </div>
-  );
-}
-
-function Dato({ etiqueta, valor, detalle, malo, bueno }: { etiqueta: string; valor: string; detalle?: string; malo?: boolean; bueno?: boolean }) {
-  return (
-    <div className="rounded-2xl border border-borde bg-superficie p-4 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-tenue">{etiqueta}</div>
-      <div className={`mt-1 break-words text-lg font-bold tabular-nums sm:text-xl ${malo ? "text-malo" : bueno ? "text-bueno" : ""}`}>{valor}</div>
-      {detalle && <div className="mt-1 text-xs text-tenue">{detalle}</div>}
     </div>
   );
 }

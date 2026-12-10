@@ -1,5 +1,6 @@
 import { diasEntre, formatoFecha } from "../fechas";
 import type { EstadoExtraido } from "./claude";
+import { aRD, sinAcentos } from "../numeros";
 
 /** Qué se hará con cada fila del estado de cuenta. */
 export type Accion =
@@ -70,8 +71,6 @@ export interface Contexto {
   miPersonaId: string | null;
 }
 
-const sinAcentos = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-
 /** Clave del comercio para recordar reglas: "SUPERMERCADO NACIONAL 0023" → "SUPERMERCADO NACIONAL". */
 export function patronDe(descripcion: string): string {
   return sinAcentos(descripcion.toUpperCase())
@@ -90,8 +89,8 @@ export function conceptoDe(descripcion: string): string {
     .replace(/(^|[\s(/.-])(\p{L})/gu, (_, sep: string, l: string) => sep + l.toUpperCase());
 }
 
-export const montoEnRD = (monto: number, moneda: "DOP" | "USD", tasa: number) =>
-  Math.round((moneda === "USD" ? monto * (tasa || 1) : monto) * 100) / 100;
+/** @deprecated usar aRD de lib/numeros */
+export const montoEnRD = aRD;
 
 /** Tarjeta destino: la de origen si coincide la moneda; si no, la de esa moneda con nombre más parecido. */
 function tarjetaParaMoneda(ctx: Contexto, moneda: "DOP" | "USD"): string | null {
@@ -180,7 +179,7 @@ export function construirPropuestas(estado: EstadoExtraido, ctx: Contexto): Fila
     }
 
     // 3) ¿Ya está registrado? (mismo monto en RD$ y fecha a ±3 días)
-    const rd = montoEnRD(fila.monto, fila.moneda, ctx.tasaCambio);
+    const rd = aRD(fila.monto, fila.moneda, ctx.tasaCambio);
     const i = ctx.existentes.findIndex(
       (e, k) => !usados.has(k) && Math.abs(e.montoRD - rd) < 0.02 && Math.abs(diasEntre(e.fecha, m.fecha)) <= 3,
     );

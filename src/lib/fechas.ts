@@ -56,3 +56,19 @@ export function formatoFecha(fecha: string | null | undefined): string {
 export function rangoMes(anio: number, mes: number): [string, string] {
   return [iso(anio, mes, 1), iso(anio, mes, diasEnMes(anio, mes))];
 }
+
+/** Suma (o resta) días a una fecha ISO: sumarDias("2026-11-30", 3) → "2026-12-03". */
+export function sumarDias(fecha: string, dias: number): string {
+  const [a, m, d] = partes(fecha);
+  const f = new Date(Date.UTC(a, m - 1, d + dias));
+  return iso(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate());
+}
+
+/** Convierte la primera fecha día/mes/año de un texto a ISO; null si no hay una válida. */
+export function dmyAISO(texto: string): string | null {
+  const m = texto.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (!m) return null;
+  const [d, mes, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (mes < 1 || mes > 12 || d < 1 || d > 31) return null;
+  return iso(a, mes, d);
+}

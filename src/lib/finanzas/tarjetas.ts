@@ -1,4 +1,5 @@
 import { num, type MovTarjeta, type Tarjeta } from "../tipos";
+import { redondear as r2 } from "../numeros";
 
 /**
  * Estado de una tarjeta (hoja Tarjetas del Excel). Línea revolvente:
@@ -24,7 +25,6 @@ export interface EstadoTarjeta {
   aRD: number;
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function mesesParaSaldar(saldo: number, pago: number, tasaMensual: number): number | null {
   if (saldo <= 0) return 0;

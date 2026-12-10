@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { analizarEstado, confirmarImportacion, type ResultadoAnalisis } from "@/app/(app)/importar/acciones";
 import { formatoFecha } from "@/lib/fechas";
 import { ACCIONES_POR_ORIGEN, ETIQUETAS_ACCION, type Accion, type FilaPropuesta } from "@/lib/importacion/propuestas";
+import { dinero } from "@/lib/formato";
 
 type Op = { id: string; nombre: string };
 interface Props {
@@ -15,8 +16,6 @@ interface Props {
   personas: Op[];
 }
 
-const fmt = (n: number, moneda: "DOP" | "USD" = "DOP") =>
-  `${moneda === "USD" ? "US$" : "RD$"}${new Intl.NumberFormat("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 const campo = "w-full rounded-md border border-borde bg-superficie px-2 py-1 text-sm";
 const boton = "inline-flex items-center justify-center rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro disabled:opacity-50";
 
@@ -142,8 +141,8 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
               <input type="checkbox" checked={actualizarSaldo} onChange={(e) => setActualizarSaldo(e.target.checked)} className="mt-0.5 size-4 accent-marca" />
               <span>
                 Actualizar el <strong>saldo conocido</strong> de {tarjetaOrigen!.nombre} a{" "}
-                <strong>{fmt(saldoSugerido!.saldo_al_corte!, tarjetaOrigen!.moneda)}</strong> al {formatoFecha(analisis.fechaCorte)}
-                {saldoSugerido!.pago_minimo != null && <> y el pago mínimo a {fmt(saldoSugerido!.pago_minimo, tarjetaOrigen!.moneda)}</>}.
+                <strong>{dinero(saldoSugerido!.saldo_al_corte!, tarjetaOrigen!.moneda)}</strong> al {formatoFecha(analisis.fechaCorte)}
+                {saldoSugerido!.pago_minimo != null && <> y el pago mínimo a {dinero(saldoSugerido!.pago_minimo, tarjetaOrigen!.moneda)}</>}.
                 <span className="block text-xs text-tenue">Recomendado: así el saldo incluye intereses y cargos del banco exactamente como en el estado.</span>
               </span>
             </label>
@@ -169,7 +168,7 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
                         {f.duplicado && <div className="mt-1 text-xs font-medium text-aviso">⚠ {f.duplicado}</div>}
                         {f.origenSugerencia === "regla" && <div className="mt-1 text-xs text-marca">Según lo que elegiste antes para este comercio</div>}
                       </td>
-                      <td className="num font-semibold">{fmt(f.monto, f.moneda)}</td>
+                      <td className="num font-semibold">{dinero(f.monto, f.moneda)}</td>
                       <td>
                         <select value={f.accion} onChange={(e) => cambiar(f.id, { accion: e.target.value as Accion })} className={`${campo} w-48 pr-7`} aria-label="Acción">
                           {ACCIONES_POR_ORIGEN[tipoOrigen].map((a) => <option key={a} value={a}>{ETIQUETAS_ACCION[a]}</option>)}

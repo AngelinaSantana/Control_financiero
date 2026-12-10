@@ -4,7 +4,8 @@ import { ordenRecomendado, type Prioridad } from "./finanzas/analisis";
 import { estadoPrestamo, type EstadoPrestamo } from "./finanzas/prestamos";
 import { estadoTarjeta, type EstadoTarjeta } from "./finanzas/tarjetas";
 import { hoyISO, iso } from "./fechas";
-import { num, type AbonoPrestamo, type Gasto, type Ingreso, type MovAhorro, type MovTarjeta, type Prestamo, type Tarjeta } from "./tipos";
+import { resumenAnual } from "./finanzas/resumen";
+import { num, type AbonoPrestamo, type Categoria, type Gasto, type Ingreso, type MovAhorro, type MovTarjeta, type Prestamo, type Tarjeta } from "./tipos";
 
 type Ctx = Awaited<ReturnType<typeof contexto>>;
 
@@ -115,4 +116,17 @@ export async function cargarAnio(ctx: Ctx, anio: number) {
     leerTodo<MovAhorro>(ctx.supabase, "ahorro_movimientos", rango, { columna: "fecha", asc: false }),
   ]);
   return { ingresos, gastos, ahorros };
+}
+
+type AnioCargado = Awaited<ReturnType<typeof cargarAnio>>;
+
+/** Ingreso y gasto de referencia: promedio de los últimos 3 meses con ingresos registrados. */
+export function referenciaMensual(anio: number, actual: AnioCargado, anterior: AnioCargado, categorias: Categoria[]) {
+  const meses = [
+    ...resumenAnual(anio - 1, anterior.ingresos, anterior.gastos, anterior.ahorros, categorias).meses,
+    ...resumenAnual(anio, actual.ingresos, actual.gastos, actual.ahorros, categorias).meses,
+  ].filter((m) => m.ingresos > 0).slice(-3);
+  const promedio = (valor: (m: (typeof meses)[number]) => number) =>
+    meses.length ? meses.reduce((s, m) => s + valor(m), 0) / meses.length : 0;
+  return { ingresoMensual: promedio((m) => m.ingresos), gastoMensual: promedio((m) => m.gastos) };
 }

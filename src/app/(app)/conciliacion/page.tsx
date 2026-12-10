@@ -4,7 +4,7 @@ import {
 } from "./acciones";
 import { Dato, Encabezado, Insignia, Mensajes, Panel, SelectorMes, Vacio, leerMes } from "@/components/ui";
 import { contexto, leerTodo, mapaNombres } from "@/lib/datos";
-import { formatoFecha, iso, partes, rangoMes } from "@/lib/fechas";
+import { formatoFecha, rangoMes, sumarDias } from "@/lib/fechas";
 import { dinero } from "@/lib/formato";
 import { conceptoDe, patronDe } from "@/lib/importacion/propuestas";
 import {
@@ -22,12 +22,6 @@ const ESTADOS: Record<EstadoConciliacion, { texto: string; tono: "bueno" | "avis
   registrada: { texto: "Registrada", tono: "bueno" },
   ignorada: { texto: "Ignorada", tono: "normal" },
   rechazada: { texto: "Rechazada por el banco", tono: "normal" },
-};
-
-const desplazar = (fecha: string, dias: number) => {
-  const [a, m, d] = partes(fecha);
-  const f = new Date(Date.UTC(a, m - 1, d + dias));
-  return iso(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate());
 };
 
 export default async function Conciliacion({ searchParams }: { searchParams: Promise<SP> }) {
@@ -61,7 +55,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: Pro
   }
 
   const [gastos, tarjetas, reglas] = await Promise.all([
-    leerTodo<Gasto>(supabase, "gastos", (q) => q.gte("fecha", desplazar(desde, -3)).lte("fecha", desplazar(hasta, 3)), { columna: "fecha" }),
+    leerTodo<Gasto>(supabase, "gastos", (q) => q.gte("fecha", sumarDias(desde, -3)).lte("fecha", sumarDias(hasta, 3)), { columna: "fecha" }),
     leerTodo<Tarjeta>(supabase, "tarjetas", (q) => q.eq("activa", true), { columna: "nombre" }),
     leerTodo<{ patron: string; categoria_id: string | null }>(supabase, "reglas_importacion").catch(() => []),
   ]);

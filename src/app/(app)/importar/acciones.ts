@@ -3,13 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { contexto, leerTodo, mensajeBase } from "@/lib/datos";
-import { iso, partes, sumarMeses } from "@/lib/fechas";
+import { iso, partes, sumarDias, sumarMeses } from "@/lib/fechas";
 import { ErrorExtraccion, extraerMovimientos } from "@/lib/importacion/claude";
 import { ErrorPdf, leerPdf } from "@/lib/importacion/pdf";
 import {
-  construirPropuestas, montoEnRD, type Accion, type Existente, type FilaPropuesta, type ReglaImportacion,
+  construirPropuestas, type Accion, type Existente, type FilaPropuesta, type ReglaImportacion,
 } from "@/lib/importacion/propuestas";
 import { num, type Gasto, type Ingreso, type MovTarjeta, type Prestamo, type Tarjeta } from "@/lib/tipos";
+import { aRD } from "@/lib/numeros";
+import { FALTA_CLAVE_CLAUDE, hayClaveClaude } from "@/lib/claude";
 
 class ErrorRevision extends Error {}
 
@@ -27,17 +29,11 @@ export interface ResultadoAnalisis {
 }
 export type RespuestaAnalisis = ResultadoAnalisis | { ok: false; error: string };
 
-const desplazarDias = (fecha: string, dias: number) => {
-  const [a, m, d] = partes(fecha);
-  const f = new Date(Date.UTC(a, m - 1, d + dias));
-  return iso(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate());
-};
-
 /** Paso 1: lee el PDF, lo envía a Claude y arma las propuestas para revisar. */
 export async function analizarEstado(fd: FormData): Promise<RespuestaAnalisis> {
   try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return { ok: false, error: "Falta configurar la clave de Claude (ANTHROPIC_API_KEY) en Vercel." };
+    if (!hayClaveClaude()) {
+      return { ok: false, error: FALTA_CLAVE_CLAUDE };
     }
     const ctx = await contexto();
     const { supabase, categorias, hogar, miPersonaId } = ctx;
@@ -78,8 +74,8 @@ export async function analizarEstado(fd: FormData): Promise<RespuestaAnalisis> {
 
     // Movimientos ya registrados alrededor de esas fechas (para no duplicar)
     const fechas = estado.movimientos.map((m) => m.fecha).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort();
-    const desde = desplazarDias(fechas[0] ?? sumarMeses(iso(new Date().getFullYear(), new Date().getMonth() + 1, 1), -2), -4);
-    const hasta = desplazarDias(fechas.at(-1) ?? iso(new Date().getFullYear(), 12, 31), 4);
+    const desde = sumarDias(fechas[0] ?? sumarMeses(iso(new Date().getFullYear(), new Date().getMonth() + 1, 1), -2), -4);
+    const hasta = sumarDias(fechas.at(-1) ?? iso(new Date().getFullYear(), 12, 31), 4);
     const rango = (q: { gte: (c: string, v: string) => { lte: (c: string, v: string) => unknown } }) => q.gte("fecha", desde).lte("fecha", hasta);
     const tasa = num(hogar.tasa_cambio_usd);
     const [tarjetas, prestamos, gastos, ingresos, movs, reglas] = await Promise.all([
@@ -96,7 +92,7 @@ export async function analizarEstado(fd: FormData): Promise<RespuestaAnalisis> {
       ...ingresos.map((i) => ({ fecha: i.fecha, montoRD: num(i.monto), concepto: i.concepto })),
       ...movs.map((m) => ({
         fecha: m.fecha,
-        montoRD: montoEnRD(num(m.monto), monedaTarjeta.get(m.tarjeta_id) ?? "DOP", tasa),
+        montoRD: aRD(num(m.monto), monedaTarjeta.get(m.tarjeta_id) ?? "DOP", tasa),
         concepto: m.descripcion || `${m.tipo} de tarjeta`,
       })),
     ];
@@ -179,7 +175,7 @@ export async function confirmarImportacion(datos: z.input<typeof Confirmacion>):
       if (necesitaTarjeta.includes(f.accion) && !f.tarjeta_id) throw new ErrorRevision(`Elige la tarjeta para “${f.concepto}”.`);
       if (f.accion === "cuota_prestamo" && !f.prestamo_id) throw new ErrorRevision(`Elige el préstamo para “${f.concepto}”.`);
 
-      const rd = montoEnRD(f.monto, f.moneda, tasa);
+      const rd = aRD(f.monto, f.moneda, tasa);
       const nota = `Importado de estado de cuenta${f.moneda === "USD" ? ` · US$${f.monto.toFixed(2)} a ${tasa}` : ""}`;
       const base = {
         hogar_id: hogarId, fecha: f.fecha, concepto: f.concepto, monto: rd, persona_id: f.persona_id,

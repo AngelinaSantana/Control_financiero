@@ -1,5 +1,6 @@
 import { diasEntre, hoyISO, sumarMeses } from "../fechas";
 import { num, type Prestamo } from "../tipos";
+import { redondear as r2 } from "../numeros";
 
 /**
  * Amortización con interés por DÍAS reales (igual que la hoja Amort_n del Excel):
@@ -31,7 +32,6 @@ export interface OpcionesAmortizacion {
   cuotasPagadasDespues?: number;
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const MAX_FILAS = 600;
 
 export function puntoDePartida(p: Prestamo) {

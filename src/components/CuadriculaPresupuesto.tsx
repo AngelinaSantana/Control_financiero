@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { guardarMonto } from "@/app/acciones";
 import { MESES_CORTOS } from "@/lib/fechas";
+import { numero, numeroEntero } from "@/lib/formato";
 
 export interface FilaCuadricula {
   id: string;
@@ -13,8 +14,6 @@ export interface FilaCuadricula {
   montos: number[]; // 12
 }
 
-const fmt = new Intl.NumberFormat("es-DO", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const fmt2 = new Intl.NumberFormat("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * Cuadrícula concepto × mes. Cada celda se guarda al salir de ella (o con Enter).
@@ -82,11 +81,11 @@ export function CuadriculaPresupuesto({ anio, filas, real, mesResaltado, editarB
                 <td className="sticky left-0 z-[1] bg-fondo text-xs font-bold uppercase tracking-wide text-tenue">{categoria}</td>
                 {MESES_CORTOS.map((m, i) => (
                   <td key={m} className={`num bg-fondo text-xs font-semibold text-tenue ${col(i)}`}>
-                    {sumar(items.map((f) => f.id), i) ? fmt.format(sumar(items.map((f) => f.id), i)) : ""}
+                    {sumar(items.map((f) => f.id), i) ? numeroEntero(sumar(items.map((f) => f.id), i)) : ""}
                   </td>
                 ))}
                 <td className="num bg-fondo text-xs font-semibold text-tenue">
-                  {fmt.format(Array.from({ length: 12 }, (_, i) => sumar(items.map((f) => f.id), i)).reduce((a, b) => a + b, 0))}
+                  {numeroEntero(Array.from({ length: 12 }, (_, i) => sumar(items.map((f) => f.id), i)).reduce((a, b) => a + b, 0))}
                 </td>
               </tr>
               {items.map((f) => {
@@ -113,7 +112,7 @@ export function CuadriculaPresupuesto({ anio, filas, real, mesResaltado, editarB
                         </td>
                       );
                     })}
-                    <td className="num font-semibold">{fmt.format(fila.reduce((a, b) => a + b, 0))}</td>
+                    <td className="num font-semibold">{numeroEntero(fila.reduce((a, b) => a + b, 0))}</td>
                   </tr>
                 );
               })}
@@ -123,15 +122,15 @@ export function CuadriculaPresupuesto({ anio, filas, real, mesResaltado, editarB
         <tfoot className="border-t-2 border-borde">
           <tr className="font-bold [&>td]:bg-superficie">
             <td className="sticky left-0 z-[3] bg-superficie">Total planeado</td>
-            {totales.map((t, i) => <td key={i} className={`num ${col(i)}`}>{fmt.format(t)}</td>)}
-            <td className="num">{fmt2.format(totales.reduce((a, b) => a + b, 0))}</td>
+            {totales.map((t, i) => <td key={i} className={`num ${col(i)}`}>{numeroEntero(t)}</td>)}
+            <td className="num">{numero(totales.reduce((a, b) => a + b, 0))}</td>
           </tr>
           <tr className="text-tenue [&>td]:bg-superficie">
             <td className="sticky left-0 z-[3] bg-superficie">Gastado de verdad</td>
             {real.map((t, i) => (
-              <td key={i} className={`num ${col(i)} ${t > totales[i] && totales[i] > 0 ? "text-malo" : ""}`}>{t ? fmt.format(t) : "—"}</td>
+              <td key={i} className={`num ${col(i)} ${t > totales[i] && totales[i] > 0 ? "text-malo" : ""}`}>{t ? numeroEntero(t) : "—"}</td>
             ))}
-            <td className="num">{fmt2.format(real.reduce((a, b) => a + b, 0))}</td>
+            <td className="num">{numero(real.reduce((a, b) => a + b, 0))}</td>
           </tr>
         </tfoot>
       </table>

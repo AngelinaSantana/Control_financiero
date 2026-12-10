@@ -1,15 +1,15 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { cargarAnio, cargarDeudas, construirDeudas, prioridadesDelPlan } from "../cargas";
+import { cargarAnio, cargarDeudas, construirDeudas, prioridadesDelPlan, referenciaMensual } from "../cargas";
 import { contexto, leerTodo, mapaNombres } from "../datos";
 import { anioDe, hoyISO, mesDe } from "../fechas";
 import { costoEfectivoAnual, diagnosticar, planDeAbono, simularActual } from "../finanzas/analisis";
 import { simularCompra } from "../finanzas/compra";
 import { resumenAnual, saldosAhorro } from "../finanzas/resumen";
 import { esPagoTarjeta, num, type ConceptoPresupuesto, type FondoAhorro, type MontoPresupuesto, type MovAhorro } from "../tipos";
+import { normalizarTexto } from "../numeros";
 
 type Ctx = Awaited<ReturnType<typeof contexto>>;
 const r0 = (n: number) => Math.round(n);
-const sinAcentos = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Datos del hogar que usan las herramientas. Se cargan una vez por pregunta. */
 export async function cargarDatosAsesor(ctx: Ctx) {
@@ -26,11 +26,7 @@ export async function cargarDatosAsesor(ctx: Ctx) {
   ]);
   const plan = prioridadesDelPlan(estadosPrestamos, estadosTarjetas);
   const deudas = construirDeudas(estadosPrestamos, estadosTarjetas);
-  const meses = [
-    ...resumenAnual(anio - 1, anterior.ingresos, anterior.gastos, anterior.ahorros, ctx.categorias).meses,
-    ...resumenAnual(anio, actual.ingresos, actual.gastos, actual.ahorros, ctx.categorias).meses,
-  ].filter((m) => m.ingresos > 0).slice(-3);
-  const ingresoMensual = meses.length ? meses.reduce((s, m) => s + m.ingresos, 0) / meses.length : 0;
+  const { ingresoMensual } = referenciaMensual(anio, actual, anterior, ctx.categorias);
   return { ctx, hoy, anio, estadosPrestamos, estadosTarjetas, plan, deudas, actual, conceptos, montos, fondos, movsAhorro, ingresoMensual };
 }
 export type DatosAsesor = Awaited<ReturnType<typeof cargarDatosAsesor>>;
@@ -88,7 +84,7 @@ export const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [
 ];
 
 function buscarTarjeta(d: DatosAsesor, texto: string) {
-  const t = sinAcentos(texto).trim();
+  const t = normalizarTexto(texto).trim();
   const activas = d.estadosTarjetas.filter((e) => e.tarjeta.activa);
   const ultimos = t.match(/\d{4}/)?.[0];
   if (ultimos) {
@@ -96,7 +92,7 @@ function buscarTarjeta(d: DatosAsesor, texto: string) {
     if (porDigitos) return porDigitos;
   }
   const palabras = t.split(/\s+/).filter((p) => p.length > 1 && !["tarjeta", "credito", "de", "la", "mi"].includes(p));
-  const puntaje = (nombre: string) => palabras.filter((p) => sinAcentos(nombre).includes(p)).length;
+  const puntaje = (nombre: string) => palabras.filter((p) => normalizarTexto(nombre).includes(p)).length;
   const ordenadas = [...activas].sort((a, b) => puntaje(b.tarjeta.nombre) - puntaje(a.tarjeta.nombre));
   return ordenadas[0] && puntaje(ordenadas[0].tarjeta.nombre) > 0 ? ordenadas[0] : null;
 }
@@ -164,7 +160,7 @@ export function ejecutarHerramienta(nombre: string, input: Record<string, unknow
       if (!e) return { error: `No encontré la tarjeta “${input.tarjeta}”. Tarjetas: ${d.estadosTarjetas.map((x) => x.tarjeta.nombre).join(", ")}` };
       let presupuesto: { categoria: string; planeado: number; gastado: number } | null = null;
       if (input.categoria) {
-        const cat = ctx.categorias.find((c) => c.tipo === "gasto" && sinAcentos(c.nombre).includes(sinAcentos(String(input.categoria))));
+        const cat = ctx.categorias.find((c) => c.tipo === "gasto" && normalizarTexto(c.nombre).includes(normalizarTexto(String(input.categoria))));
         if (cat) {
           const planeado = d.conceptos.filter((c) => c.categoria_id === cat.id)
             .reduce((s, c) => s + num(d.montos.find((x) => x.concepto_id === c.id && x.mes === mesActual)?.monto), 0);
@@ -192,7 +188,7 @@ export function ejecutarHerramienta(nombre: string, input: Record<string, unknow
     case "gastos_del_mes": {
       const clave = typeof input.mes === "string" && /^\d{4}-\d{2}$/.test(input.mes) ? input.mes : d.hoy.slice(0, 7);
       const gastos = d.actual.gastos.filter((g) => g.fecha.startsWith(clave) && !esPagoTarjeta(g))
-        .filter((g) => !input.categoria || sinAcentos(nCat.get(g.categoria_id ?? "") ?? "").includes(sinAcentos(String(input.categoria))));
+        .filter((g) => !input.categoria || normalizarTexto(nCat.get(g.categoria_id ?? "") ?? "").includes(normalizarTexto(String(input.categoria))));
       const porCat = new Map<string, number>();
       for (const g of gastos) porCat.set(nCat.get(g.categoria_id ?? "") ?? "Sin categoría", (porCat.get(nCat.get(g.categoria_id ?? "") ?? "Sin categoría") ?? 0) + num(g.monto));
       return {

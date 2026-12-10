@@ -1,9 +1,9 @@
 import { AnalisisDeudas } from "@/components/AnalisisDeudas";
 import { Encabezado } from "@/components/ui";
-import { cargarAnio, cargarDeudas, construirDeudas } from "@/lib/cargas";
+import { cargarAnio, cargarDeudas, construirDeudas, referenciaMensual } from "@/lib/cargas";
 import { contexto, leerTodo } from "@/lib/datos";
 import { hoyISO } from "@/lib/fechas";
-import { resumenAnual, saldosAhorro } from "@/lib/finanzas/resumen";
+import { saldosAhorro } from "@/lib/finanzas/resumen";
 import { num, type FondoAhorro, type MovAhorro } from "@/lib/tipos";
 
 export default async function Analisis() {
@@ -23,12 +23,7 @@ export default async function Analisis() {
   const deudas = construirDeudas(estadosPrestamos, estadosTarjetas);
 
   // Ingreso y gasto de referencia: promedio de los últimos 3 meses con ingresos registrados
-  const meses = [
-    ...resumenAnual(anio - 1, anterior.ingresos, anterior.gastos, anterior.ahorros, categorias).meses,
-    ...resumenAnual(anio, actual.ingresos, actual.gastos, actual.ahorros, categorias).meses,
-  ].filter((m) => m.ingresos > 0).slice(-3);
-  const ingresoMensual = meses.length ? meses.reduce((s, m) => s + m.ingresos, 0) / meses.length : 0;
-  const gastoMensual = meses.length ? meses.reduce((s, m) => s + m.gastos, 0) / meses.length : 0;
+  const { ingresoMensual, gastoMensual } = referenciaMensual(anio, actual, anterior, categorias);
 
   const saldos = saldosAhorro(fondos, movsAhorro);
   const emergencia = fondos.find((f) => f.nombre.toLowerCase().includes("emergencia"));
