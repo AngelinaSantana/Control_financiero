@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buscarPorNombre, interpretarFrase, leerMonto, textoParaLeer, type ContextoFrase } from "./voz";
+import { buscarPorNombre, interpretarFrase, leerMonto, textoParaLeer, unirTranscripcion, type ContextoFrase } from "./voz";
 import { aRD, normalizarTexto, redondear, sinAcentos } from "./numeros";
 import { dmyAISO, sumarDias } from "./fechas";
 
@@ -111,5 +111,18 @@ describe("buscarPorNombre", () => {
     expect(buscarPorNombre("Pricesmart", ctx.tarjetas)?.id).toBe("t-ps");
     expect(buscarPorNombre(null, ctx.tarjetas)).toBeNull();
     expect(buscarPorNombre("Banreservas", ctx.tarjetas)).toBeNull();
+  });
+});
+
+describe("unirTranscripcion", () => {
+  it("computadora: cada trozo es nuevo", () => {
+    expect(unirTranscripcion(["Quiero comprar una nevera", " de 35,000 con la ISI"])).toBe("Quiero comprar una nevera de 35,000 con la ISI");
+  });
+  it("Android: cada trozo repite lo anterior", () => {
+    expect(unirTranscripcion(["quiero", "quiero comprar", "quiero comprar una nevera", "Quiero comprar una nevera de 35,000"]))
+      .toBe("Quiero comprar una nevera de 35,000");
+  });
+  it("ignora vacíos y repetidos", () => {
+    expect(unirTranscripcion(["", "cómo voy", "  ", "como voy", "este mes"])).toBe("cómo voy este mes");
   });
 });

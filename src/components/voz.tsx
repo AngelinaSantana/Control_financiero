@@ -6,7 +6,7 @@
  * - Lectura en voz alta (texto → voz) con speechSynthesis.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { textoParaLeer } from "@/lib/voz";
+import { textoParaLeer, unirTranscripcion } from "@/lib/voz";
 
 // ---------------------------------------------------------------------
 // Dictado
@@ -44,50 +44,116 @@ const ERRORES: Record<string, string> = {
 
 export const SIN_DICTADO = "Este navegador no permite dictar. Usa Chrome o Safari, o el micrófono del teclado del celular.";
 
+interface Sesion {
+  r: Reconocedor;
+  base: string; // lo dicho en partes anteriores (si el navegador cortó y se reanudó)
+  texto: string;
+  parado: boolean;
+  fallo: boolean;
+  reanudaciones: number;
+  reloj?: ReturnType<typeof setTimeout>;
+}
+
 /**
- * Dicta en español. `alEscuchar` recibe el texto mientras hablas; `alTerminar`, el texto final.
- * Para cuando haces una pausa; vuelve a tocar el micrófono para seguir.
+ * Dicta en español de forma continua: escribe mientras hablas y termina solo
+ * cuando haces una pausa (`silencioMs`), o al tocar el botón otra vez.
+ * Si el navegador corta antes (pasa en Android), sigue escuchando sin que hagas nada.
+ * `alEscuchar` recibe el texto mientras hablas; `alTerminar`, el texto final.
  */
-export function useDictado({ alEscuchar, alTerminar }: { alEscuchar?: (texto: string) => void; alTerminar?: (texto: string) => void } = {}) {
+export function useDictado({ alEscuchar, alTerminar, silencioMs = 2500, esperaMs = 10000 }: {
+  alEscuchar?: (texto: string) => void;
+  alTerminar?: (texto: string) => void;
+  /** Pausa que da por terminado el dictado. */
+  silencioMs?: number;
+  /** Tiempo máximo esperando a que empieces a hablar. */
+  esperaMs?: number;
+} = {}) {
   const [disponible, setDisponible] = useState(false);
   const [escuchando, setEscuchando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const actual = useRef<Reconocedor | null>(null);
-  const avisos = useRef({ alEscuchar, alTerminar });
-  useEffect(() => { avisos.current = { alEscuchar, alTerminar }; });
+  const sesion = useRef<Sesion | null>(null);
+  const opciones = useRef({ alEscuchar, alTerminar, silencioMs, esperaMs });
+  useEffect(() => { opciones.current = { alEscuchar, alTerminar, silencioMs, esperaMs }; });
 
   useEffect(() => {
     setDisponible(claseReconocedor() !== null);
-    return () => actual.current?.abort();
+    return () => {
+      const s = sesion.current;
+      if (!s) return;
+      s.parado = true;
+      clearTimeout(s.reloj);
+      s.r.abort();
+    };
   }, []);
 
-  const detener = useCallback(() => actual.current?.stop(), []);
+  /** Termina en `ms` milisegundos si no llega más voz. */
+  const programarFin = (s: Sesion, ms: number) => {
+    clearTimeout(s.reloj);
+    s.reloj = setTimeout(() => { s.parado = true; s.r.stop(); }, ms);
+  };
 
-  const iniciar = useCallback(() => {
-    if (actual.current) { actual.current.stop(); return; }
-    const Clase = claseReconocedor();
-    if (!Clase) { setError(SIN_DICTADO); return; }
+  const escuchar = (s: Sesion, Clase: ClaseReconocedor) => {
     const r = new Clase();
     r.lang = "es-DO";
-    r.continuous = false;
+    r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
-    let texto = "";
     r.onresult = (e) => {
-      texto = Array.from(e.results).map((x) => x[0].transcript).join(" ").replace(/\s+/g, " ").trim();
-      avisos.current.alEscuchar?.(texto);
+      const ahora = unirTranscripcion(Array.from(e.results).map((x) => x[0].transcript));
+      if (!ahora) return;
+      s.texto = [s.base, ahora].filter(Boolean).join(" ");
+      opciones.current.alEscuchar?.(s.texto);
+      programarFin(s, opciones.current.silencioMs);
     };
-    r.onerror = (e) => { if (e.error !== "aborted") setError(ERRORES[e.error] ?? `No se pudo dictar (${e.error}).`); };
+    r.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return; // se reanuda o ya terminó
+      s.parado = true;
+      s.fallo = true;
+      setError(ERRORES[e.error] ?? `No se pudo dictar (${e.error}).`);
+    };
     r.onend = () => {
-      actual.current = null;
+      // El navegador cortó solo (pausa larga o límite de tiempo): seguir escuchando
+      if (!s.parado && s.reanudaciones < 30) {
+        s.base = s.texto;
+        s.reanudaciones++;
+        try { escuchar(s, Clase); return; } catch { /* no se pudo reanudar: terminar */ }
+      }
+      clearTimeout(s.reloj);
+      sesion.current = null;
       setEscuchando(false);
-      if (texto) avisos.current.alTerminar?.(texto);
+      const final = s.texto.trim();
+      if (final) opciones.current.alTerminar?.(final);
+      else if (!s.fallo) setError("No te escuché. Toca el micrófono y habla cerca del teléfono.");
     };
-    actual.current = r;
+    s.r = r;
+    r.start();
+  };
+
+  const detener = useCallback(() => {
+    const s = sesion.current;
+    if (!s) return;
+    s.parado = true;
+    clearTimeout(s.reloj);
+    s.r.stop();
+  }, []);
+
+  const iniciar = useCallback(() => {
+    if (sesion.current) { detener(); return; }
+    const Clase = claseReconocedor();
+    if (!Clase) { setError(SIN_DICTADO); return; }
+    const s = { base: "", texto: "", parado: false, fallo: false, reanudaciones: 0 } as Sesion;
+    sesion.current = s;
     setError(null);
     setEscuchando(true);
-    try { r.start(); } catch { actual.current = null; setEscuchando(false); setError(SIN_DICTADO); }
-  }, []);
+    try {
+      escuchar(s, Clase);
+      programarFin(s, opciones.current.esperaMs);
+    } catch {
+      sesion.current = null;
+      setEscuchando(false);
+      setError(SIN_DICTADO);
+    }
+  }, [detener]);
 
   return { disponible, escuchando, error, iniciar, detener, limpiarError: () => setError(null) };
 }

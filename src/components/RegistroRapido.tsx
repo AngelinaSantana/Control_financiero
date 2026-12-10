@@ -78,7 +78,12 @@ export function RegistroRapido({ tabla }: { tabla: "gastos" | "ingresos" }) {
           {pendiente ? "Leyendo…" : "Listo"}
         </button>
       </form>
-      {dictado.escuchando && <p className="mt-2 text-xs font-medium text-malo" aria-live="polite">Escuchando… habla y haz una pausa al terminar.</p>}
+      {dictado.escuchando && (
+        <p className="mt-2 flex items-center gap-2 text-xs font-medium text-malo" aria-live="polite">
+          <span aria-hidden className="size-2 animate-pulse rounded-full bg-malo" />
+          Escuchando… di el gasto; al hacer una pausa se llena el formulario.
+        </p>
+      )}
       {aviso && <p role="alert" className="mt-2 text-xs text-malo">{aviso}</p>}
       {!dictado.disponible && !aviso && (
         <p className="mt-2 text-xs text-tenue">Para dictar en este navegador, toca el micrófono del teclado del celular y escribe con la voz.</p>

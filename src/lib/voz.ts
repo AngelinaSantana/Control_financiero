@@ -165,3 +165,24 @@ export function buscarPorNombre<T extends Opcion>(nombre: string | null | undefi
     ?? opciones.find((o) => normalizarTexto(o.nombre).includes(n) || n.includes(normalizarTexto(o.nombre)))
     ?? null;
 }
+
+/**
+ * Une los trozos que entrega el reconocimiento de voz en un solo texto.
+ * Chrome en Android repite en cada trozo todo lo dicho antes ("quiero", "quiero comprar"…);
+ * en computadora cada trozo es nuevo. Se cubren los dos casos.
+ */
+export function unirTranscripcion(trozos: string[]): string {
+  const unidos: string[] = [];
+  for (const crudo of trozos) {
+    const t = crudo.replace(/\s+/g, " ").trim();
+    if (!t) continue;
+    const ultimo = unidos.at(-1);
+    if (ultimo !== undefined) {
+      const a = normalizarTexto(ultimo), b = normalizarTexto(t);
+      if (a.startsWith(b)) continue; // repetido
+      if (b.startsWith(a)) { unidos[unidos.length - 1] = t; continue; } // amplía el anterior
+    }
+    unidos.push(t);
+  }
+  return unidos.join(" ");
+}
