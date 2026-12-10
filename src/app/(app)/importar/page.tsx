@@ -3,6 +3,8 @@ import { Encabezado, Panel } from "@/components/ui";
 import { contexto, leerTodo } from "@/lib/datos";
 import type { Prestamo, Tarjeta } from "@/lib/tipos";
 
+export const metadata = { title: "Importar estado de cuenta" };
+
 // Leer un estado con Claude puede tardar; Vercel corta por defecto antes.
 export const maxDuration = 120;
 

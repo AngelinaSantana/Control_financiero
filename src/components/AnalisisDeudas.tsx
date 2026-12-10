@@ -145,11 +145,11 @@ export function AnalisisDeudas({ deudas, ingresoMensual, limiteDeuda, fondo, hoy
       <section className={tarjeta}>
         <h2 className="mb-3 text-base font-semibold">Simulador: ¿a qué le abono?</h2>
         <div className="grid gap-3 md:grid-cols-4">
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium text-tenue">Dinero extra al mes (RD$)</span>
             <input inputMode="decimal" value={extra || ""} placeholder="0" onChange={(e) => setExtra(Number(e.target.value.replace(/,/g, "")) || 0)} className={entrada} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
             <span className="font-medium text-tenue">Abono único ahora (RD$)</span>
             <input inputMode="decimal" value={abono || ""} placeholder="0" onChange={(e) => setAbono(Number(e.target.value.replace(/,/g, "")) || 0)} className={entrada} />
           </label>
@@ -348,9 +348,9 @@ export function AnalisisDeudas({ deudas, ingresoMensual, limiteDeuda, fondo, hoy
             ))}
           </div>
           <div className="grid grid-cols-2 gap-3 md:col-span-2">
-            <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-tenue">Tasa del préstamo (%)</span>
+            <label className="flex min-w-0 flex-col gap-1 text-sm"><span className="font-medium text-tenue">Tasa del préstamo (%)</span>
               <input inputMode="decimal" value={tasaConsol} onChange={(e) => setTasaConsol(Number(e.target.value) || 0)} className={entrada} /></label>
-            <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-tenue">Plazo (meses)</span>
+            <label className="flex min-w-0 flex-col gap-1 text-sm"><span className="font-medium text-tenue">Plazo (meses)</span>
               <input inputMode="numeric" value={plazoConsol} onChange={(e) => setPlazoConsol(Number(e.target.value) || 0)} className={entrada} /></label>
             {consolidacion ? (
               <div className="col-span-2 rounded-xl bg-fondo p-3 text-sm">

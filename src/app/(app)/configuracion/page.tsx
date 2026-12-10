@@ -4,6 +4,9 @@ import { SeccionNotificaciones } from "@/components/SeccionNotificaciones";
 import { Campo, Encabezado, Mensajes, Panel, claseBoton, claseBotonSec, claseInput } from "@/components/ui";
 import { contexto } from "@/lib/datos";
 import { num } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Configuración" };
 
 export default async function Configuracion({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -29,7 +32,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
         <input type="hidden" name="tabla" value={tabla} />
         {tipo && <input type="hidden" name="tipo" value={tipo} />}
         <input name="nombre" required placeholder="Nuevo…" className={claseInput} aria-label={`Agregar a ${titulo}`} />
-        <button className={claseBotonSec}>Agregar</button>
+        <BotonEnviar className={claseBotonSec}>Agregar</BotonEnviar>
       </form>
     </Panel>
   );
@@ -55,7 +58,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
             <Campo etiqueta="Meta de ahorro (% del ingreso)"><input name="meta_ahorro" inputMode="decimal" defaultValue={+(num(hogar.meta_ahorro) * 100).toFixed(2)} className={claseInput} /></Campo>
             <Campo etiqueta="Límite de deuda (% del ingreso)"><input name="limite_deuda" inputMode="decimal" defaultValue={+(num(hogar.limite_deuda) * 100).toFixed(2)} className={claseInput} /></Campo>
             <Campo etiqueta="Fondo de emergencia (meses de gasto)"><input name="meses_fondo_emergencia" inputMode="decimal" defaultValue={num(hogar.meses_fondo_emergencia)} className={claseInput} /></Campo>
-            <div className="col-span-2 md:col-span-3"><button className={claseBoton}>Guardar parámetros</button></div>
+            <div className="col-span-2 md:col-span-3"><BotonEnviar className={claseBoton}>Guardar parámetros</BotonEnviar></div>
           </form>
         </Panel>
       </div>

@@ -9,6 +9,9 @@ import { contexto } from "@/lib/datos";
 import { formatoFecha, hoyISO } from "@/lib/fechas";
 import { dinero, numero, porcentaje } from "@/lib/formato";
 import { num } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Préstamo" };
 
 export default async function DetallePrestamo({
   params, searchParams,
@@ -47,7 +50,7 @@ export default async function DetallePrestamo({
             <Campo etiqueta="Abono extra a capital cada mes (RD$)">
               <input name="abono" inputMode="decimal" defaultValue={simulado || ""} placeholder="2,000" className={claseInput} />
             </Campo>
-            <button className={claseBoton}>Simular</button>
+            <BotonEnviar className={claseBoton}>Simular</BotonEnviar>
             {simulado > 0 && <Link href={volver} className={claseBotonSec}>Quitar</Link>}
           </form>
           {sim && (
@@ -76,7 +79,7 @@ export default async function DetallePrestamo({
             <input type="date" name="fecha" required defaultValue={hoyISO()} className={claseInput} aria-label="Fecha" />
             <input name="monto" required inputMode="decimal" placeholder="Monto" className={claseInput} aria-label="Monto" />
             <input name="notas" placeholder="Notas" className={`${claseInput} col-span-2`} aria-label="Notas" />
-            <button className={`${claseBoton} col-span-2`}>Registrar abono</button>
+            <BotonEnviar className={`${claseBoton} col-span-2`}>Registrar abono</BotonEnviar>
           </form>
           {abonos.length === 0 ? <p className="text-sm text-tenue">Sin abonos extra.</p> : (
             <ul className="divide-y divide-borde text-sm">

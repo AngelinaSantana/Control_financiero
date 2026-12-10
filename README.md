@@ -20,6 +20,7 @@ Está basada en el libro `Control_Financiero_Familiar.xlsx` y reproduce sus hoja
 | — (nuevo) | **Asesor**: chat con Claude que responde con tus datos reales (¿qué pasa si compro esto con esta tarjeta?, ¿qué pago primero?) |
 | — (nuevo) | **Conciliación**: las notificaciones de consumo de Gmail cuadradas con tus gastos |
 | — (nuevo) | **Importar**: sube el PDF del estado de cuenta; Claude extrae los movimientos y tú los revisas antes de registrarlos |
+| — (nuevo) | **Voz**: dicta un gasto en una frase ("Gasté 1,500 en el súper con la Visa") o una pregunta al Asesor, y escucha sus respuestas |
 
 ## Tecnología
 
@@ -100,6 +101,17 @@ La pantalla **Asesor** usa la misma clave `ANTHROPIC_API_KEY`. Claude responde l
 reales de la app (estado del mes, tarjetas, préstamos, simular una compra, plan de abono, gastos del mes); nunca inventa números.
 Las conversaciones no se guardan en la base de datos. Unos centavos de dólar por pregunta.
 
+### 6b. Voz y uso en el celular
+- **Registro rápido** (en Movimientos y con el botón **+** de la barra inferior del celular): toca el micrófono y di el movimiento,
+  o escríbelo en una frase. Se precarga el formulario (fecha, monto, concepto, categoría, responsable y tarjeta) y tú confirmas con
+  **Registrar**: nada se guarda sin revisarlo. Entiende "ayer", "en dólares" (usa la tasa de Configuración) y "en efectivo".
+  Con `ANTHROPIC_API_KEY` lo interpreta Claude (≈1 centavo); sin clave, con reglas sencillas.
+- **Asesor**: micrófono para dictar la pregunta, botón **Escuchar** en cada respuesta, y opciones para leer las respuestas en voz alta
+  y enviar al terminar de dictar.
+- El dictado y la lectura usan las funciones de voz del navegador (Chrome, Edge o Safari; gratis). Si el navegador no las tiene,
+  usa el micrófono del teclado del celular.
+- **Agregar a la pantalla de inicio**: en el celular, menú del navegador → "Agregar a pantalla de inicio" para abrirla como una app.
+
 ### 7. Notificaciones de consumo por correo (opcional)
 1. Ejecuta `supabase/migrations/0006_notificaciones.sql` en Supabase.
 2. En **Tarjetas**, escribe los **últimos 4 dígitos** de cada tarjeta.
@@ -134,6 +146,9 @@ En Supabase → Authentication → URL Configuration, pon la URL de Vercel como 
   El simulador usa interés mensual (tasa ÷ 12) y compara con Avalancha, Bola de nieve y un orden propio.
 
 ## Desarrollo
+Utilidades compartidas: `lib/numeros` (redondeo, acentos, conversión a RD$), `lib/fechas`, `lib/formato` (montos y porcentajes),
+`lib/formularios` (lectura y validación de formularios en las Server Actions), `lib/claude` (modelo y errores de Claude) y
+`lib/voz` (lectura en voz alta e interpretación de frases).
 ```bash
 npm test          # pruebas de los cálculos (validadas contra las cifras del Excel)
 npm run lint      # verificación de tipos

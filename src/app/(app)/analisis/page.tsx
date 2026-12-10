@@ -6,6 +6,8 @@ import { hoyISO } from "@/lib/fechas";
 import { saldosAhorro } from "@/lib/finanzas/resumen";
 import { num, type FondoAhorro, type MovAhorro } from "@/lib/tipos";
 
+export const metadata = { title: "Análisis de deudas" };
+
 export default async function Analisis() {
   const ctx = await contexto();
   const { supabase, hogar, categorias } = ctx;

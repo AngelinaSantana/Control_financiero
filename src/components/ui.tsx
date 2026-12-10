@@ -23,7 +23,7 @@ export function Encabezado({ titulo, subtitulo, children }: { titulo: string; su
 
 export function Panel({ titulo, children, accion, className = "" }: { titulo?: string; children: ReactNode; accion?: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5 ${className}`}>
+    <section className={`min-w-0 rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5 ${className}`}>
       {(titulo || accion) && (
         <div className="mb-3 flex items-center justify-between gap-2">
           {titulo && <h2 className="text-base font-semibold">{titulo}</h2>}
@@ -40,7 +40,7 @@ export function Dato({ etiqueta, valor, detalle, tono = "normal" }: {
 }) {
   const color = { normal: "text-texto", bueno: "text-bueno", malo: "text-malo", aviso: "text-aviso" }[tono];
   return (
-    <div className="rounded-2xl border border-borde bg-superficie p-4 shadow-sm">
+    <div className="min-w-0 rounded-2xl border border-borde bg-superficie p-4 shadow-sm">
       <div className="text-xs font-medium uppercase tracking-wide text-tenue">{etiqueta}</div>
       <div className={`mt-1 break-words text-lg font-bold tabular-nums sm:text-xl ${color}`}>{valor}</div>
       {detalle && <div className="mt-1 text-xs text-tenue">{detalle}</div>}
@@ -50,7 +50,7 @@ export function Dato({ etiqueta, valor, detalle, tono = "normal" }: {
 
 export function Campo({ etiqueta, children, className = "" }: { etiqueta: string; children: ReactNode; className?: string }) {
   return (
-    <label className={`flex flex-col gap-1 text-sm ${className}`}>
+    <label className={`flex min-w-0 flex-col gap-1 text-sm ${className}`}>
       <span className="font-medium text-tenue">{etiqueta}</span>
       {children}
     </label>
@@ -70,17 +70,7 @@ export function Seleccion({ name, opciones, valor, vacio, required }: {
   );
 }
 
-export function Mensajes({ error, ok }: { error?: string; ok?: string }) {
-  if (!error && !ok) return null;
-  return (
-    <div
-      role="status"
-      className={`mb-4 rounded-xl border px-4 py-3 text-sm ${error ? "border-malo/30 bg-malo/10 text-malo" : "border-bueno/30 bg-bueno/10 text-bueno"}`}
-    >
-      {error ?? ok}
-    </div>
-  );
-}
+export { Mensajes } from "./Mensajes";
 
 export function Insignia({ children, tono = "normal" }: { children: ReactNode; tono?: "normal" | "bueno" | "malo" | "aviso" }) {
   const c = {

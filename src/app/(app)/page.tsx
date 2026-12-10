@@ -62,7 +62,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
     <>
       <Encabezado titulo="Inicio" subtitulo="Cómo va el mes del hogar">
         <SelectorMes ruta="/" anio={anio} mes={mes} />
-        <Link href="/movimientos?nuevo=gasto" className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro">+ Registrar</Link>
+        <Link href="/movimientos?nuevo=gasto#registro-rapido" className="hidden rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro md:inline-flex" title="Escrito o por voz">+ Registrar</Link>
       </Encabezado>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

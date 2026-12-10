@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ajustarSaldoTarjeta } from "@/app/acciones";
 import { dinero } from "@/lib/formato";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 const MOTIVOS = ["Cargo por sobregiro", "Intereses del banco", "Comisión o cargo", "Pago no registrado", "Consumo no registrado", "Otro"];
 
@@ -43,21 +44,21 @@ export function AjusteSaldo({ tarjetaId, nombre, moneda, saldoApp, saldoConocido
       <form action={ajustarSaldoTarjeta} className="grid gap-3 md:grid-cols-4">
         <input type="hidden" name="tarjeta_id" value={tarjetaId} />
         <input type="hidden" name="volver" value={volver} />
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">Saldo real hoy ({moneda === "USD" ? "US$" : "RD$"})</span>
           <input name="saldo_real" required inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} placeholder="54,200.00" className={campo} autoFocus />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">A la fecha</span>
           <input type="date" name="fecha" required defaultValue={hoy} className={campo} />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">Motivo de la diferencia</span>
           <select name="motivo" value={motivo} onChange={(e) => setMotivoElegido(e.target.value)} className={campo} disabled={modo === "reemplazar"}>
             {MOTIVOS.map((x) => <option key={x}>{x}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span className="font-medium text-tenue">Nota (opcional)</span>
           <input name="nota" placeholder="Según la app del banco" className={campo} disabled={modo === "reemplazar"} />
         </label>
@@ -83,7 +84,7 @@ export function AjusteSaldo({ tarjetaId, nombre, moneda, saldoApp, saldoConocido
           </p>
         )}
         <div className="md:col-span-4">
-          <button className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro">Guardar ajuste</button>
+          <BotonEnviar className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-oscuro">Guardar ajuste</BotonEnviar>
         </div>
       </form>
     </section>

@@ -7,6 +7,9 @@ import { formatoFecha, hoyISO } from "@/lib/fechas";
 import { estadoPersonales, type EstadoPersonal } from "@/lib/finanzas/resumen";
 import { dinero } from "@/lib/formato";
 import { num, type PagoPersonal, type PrestamoPersonal } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
+
+export const metadata = { title: "Préstamos personales" };
 
 export default async function Personales({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -63,7 +66,7 @@ export default async function Personales({ searchParams }: { searchParams: Promi
                     <input type="hidden" name="prestamo_personal_id" value={p.id} />
                     <input type="date" name="fecha" required defaultValue={hoyISO()} className={`${claseInput} w-auto py-1`} aria-label="Fecha del pago" />
                     <input name="monto" required inputMode="decimal" placeholder="Monto" className={`${claseInput} w-28 py-1`} aria-label="Monto del pago" />
-                    <button className={`${claseBotonSec} py-1`}>Registrar pago</button>
+                    <BotonEnviar className={`${claseBotonSec} py-1`}>Registrar pago</BotonEnviar>
                   </form>
                 )}
                 <div className="mt-2 flex gap-3">
@@ -110,7 +113,7 @@ export default async function Personales({ searchParams }: { searchParams: Promi
             <Campo etiqueta="Fecha límite (opcional)"><input type="date" name="fecha_limite" defaultValue={editar?.fecha_limite ?? ""} className={claseInput} /></Campo>
             <Campo etiqueta="Notas"><input name="notas" defaultValue={editar?.notas ?? ""} className={claseInput} /></Campo>
             <div className="col-span-2 flex gap-2">
-              <button className={claseBoton}>{editar ? "Guardar" : "Agregar"}</button>
+              <BotonEnviar className={claseBoton}>{editar ? "Guardar" : "Agregar"}</BotonEnviar>
               {editar && <Link href="/personales" className={claseBotonSec}>Cancelar</Link>}
             </div>
           </form>

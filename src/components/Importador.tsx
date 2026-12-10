@@ -90,7 +90,7 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
 
       {!analisis && (
         <form onSubmit={leer} className="grid gap-3 rounded-2xl border border-borde bg-superficie p-4 shadow-sm sm:p-5 md:grid-cols-4">
-          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm md:col-span-2">
             <span className="font-medium text-tenue">¿De qué tarjeta o cuenta es el estado?</span>
             <select name="origen" required value={origen} onChange={(e) => setOrigen(e.target.value)} className={`${campo} py-2`}>
               <option value="" disabled>Elige…</option>
@@ -102,11 +102,11 @@ export function Importador({ tarjetas, cuentas, categorias, prestamos, personas 
               </optgroup>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm md:col-span-2">
             <span className="font-medium text-tenue">Estado de cuenta (PDF, máx. 4 MB)</span>
             <input name="archivo" type="file" accept="application/pdf,.pdf" required className={`${campo} py-1.5`} />
           </label>
-          <label className="flex flex-col gap-1 text-sm md:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm md:col-span-2">
             <span className="font-medium text-tenue">Contraseña del PDF (si tiene; muchos bancos usan tu cédula)</span>
             <input name="contrasena" type="password" autoComplete="off" className={`${campo} py-2`} />
           </label>

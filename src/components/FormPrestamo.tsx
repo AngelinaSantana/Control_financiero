@@ -1,6 +1,7 @@
 import { guardarPrestamo } from "@/app/acciones";
 import { Campo, Seleccion, claseBoton, claseInput } from "@/components/ui";
 import { num, type Persona, type Prestamo } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 export function FormPrestamo({ volver, personas, p }: { volver: string; personas: Persona[]; p?: Prestamo }) {
   const v = (n: unknown) => (n === null || n === undefined || n === "" ? "" : String(n));
@@ -63,7 +64,7 @@ export function FormPrestamo({ volver, personas, p }: { volver: string; personas
         <Seleccion name="activo" valor={p && !p.activo ? "off" : "on"} opciones={[{ valor: "on", etiqueta: "Activo" }, { valor: "off", etiqueta: "Saldado / archivado" }]} />
       </Campo>
       <div className="col-span-2 md:col-span-4">
-        <button className={claseBoton}>{p ? "Guardar cambios" : "Agregar préstamo"}</button>
+        <BotonEnviar className={claseBoton}>{p ? "Guardar cambios" : "Agregar préstamo"}</BotonEnviar>
       </div>
     </form>
   );

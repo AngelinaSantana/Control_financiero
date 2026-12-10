@@ -2,6 +2,7 @@ import { copiarFijos } from "@/app/acciones";
 import { Insignia, claseBoton } from "@/components/ui";
 import { formatoFecha, sumarMeses } from "@/lib/fechas";
 import { num, type Gasto, type Ingreso } from "@/lib/tipos";
+import { BotonEnviar } from "@/components/BotonEnviar";
 
 /**
  * Lista los movimientos "Fijo" del mes para copiarlos al mes siguiente.
@@ -59,7 +60,7 @@ export function PasarFijos({ tabla, fijos, existentes, nombreMesSig, volver, nom
             );
           })}
         </ul>
-        <button className={`${claseBoton} mt-3`}>Copiar marcados a {nombreMesSig}</button>
+        <BotonEnviar className={`${claseBoton} mt-3`}>Copiar marcados a {nombreMesSig}</BotonEnviar>
       </form>
     </details>
   );
