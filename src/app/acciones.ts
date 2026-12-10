@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { contexto, mensajeBase } from "@/lib/datos";
 import { sumarMeses } from "@/lib/fechas";
 import { conceptoCoincidente, esFijoPresupuestable } from "@/lib/presupuesto";
-import type { Gasto } from "@/lib/tipos";
+import { estadoTarjeta } from "@/lib/finanzas/tarjetas";
+import { num, type Gasto, type MovTarjeta, type Tarjeta } from "@/lib/tipos";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 // ---------------------------------------------------------------------
@@ -406,6 +407,60 @@ export async function guardarTarjeta(fd: FormData) {
     const id = opc(fd, "id");
     revisar(id ? await supabase.from("tarjetas").update(fila).eq("id", id) : await supabase.from("tarjetas").insert(fila));
     return "Tarjeta guardada";
+  });
+}
+
+/**
+ * Ajusta una tarjeta a su saldo real (el que muestra el banco).
+ * - "ajuste": registra la diferencia como movimiento (cargo o abono) con su motivo; queda en el historial.
+ * - "reemplazar": usa ese saldo como nuevo saldo conocido a esa fecha (como un estado de cuenta nuevo).
+ */
+export async function ajustarSaldoTarjeta(fd: FormData) {
+  await ejecutar(fd, async () => {
+    const { supabase, hogarId, hogar } = await contexto();
+    const tarjetaId = req(fd, "tarjeta_id", "la tarjeta");
+    const saldoReal = reqNum(fd, "saldo_real", "El saldo real");
+    const fecha = req(fd, "fecha", "la fecha");
+    const motivo = txt(fd, "motivo") || "Ajuste de saldo";
+    const nota = txt(fd, "nota");
+    let modo = txt(fd, "modo") === "reemplazar" ? "reemplazar" : "ajuste";
+
+    const { data: t } = revisar(await supabase.from("tarjetas").select("*").eq("id", tarjetaId).single());
+    const tarjeta = t as Tarjeta;
+    if (modo === "ajuste" && fecha <= tarjeta.fecha_referencia) modo = "reemplazar"; // un ajuste en o antes del saldo conocido no contaría
+
+    if (modo === "reemplazar") {
+      revisar(await supabase.from("tarjetas").update({ saldo_referencia: saldoReal, fecha_referencia: fecha }).eq("id", tarjetaId));
+      return `Saldo conocido actualizado a ${saldoReal.toFixed(2)} al ${fecha}`;
+    }
+
+    // Saldo que tiene la app en esa fecha (movimientos y gastos enlazados hasta ese día)
+    const [{ data: movs }, { data: gastos }] = await Promise.all([
+      supabase.from("tarjeta_movimientos").select("*").eq("tarjeta_id", tarjetaId).lte("fecha", fecha),
+      supabase.from("gastos").select("fecha, monto, tarjeta_id, pagado_con_tarjeta_id")
+        .or(`tarjeta_id.eq.${tarjetaId},pagado_con_tarjeta_id.eq.${tarjetaId}`).lte("fecha", fecha),
+    ]);
+    const lista = (gastos ?? []) as Pick<Gasto, "fecha" | "monto" | "tarjeta_id" | "pagado_con_tarjeta_id">[];
+    const enRD = (x: (typeof lista)[number]) => ({ fecha: x.fecha, monto: num(x.monto) });
+    const estado = estadoTarjeta(
+      tarjeta,
+      (movs ?? []) as MovTarjeta[],
+      lista.filter((g) => g.tarjeta_id === tarjetaId).map(enRD),
+      num(hogar.tasa_cambio_usd),
+      lista.filter((g) => g.pagado_con_tarjeta_id === tarjetaId).map(enRD),
+    );
+    const diferencia = Math.round((saldoReal - estado.saldo) * 100) / 100;
+    if (Math.abs(diferencia) < 0.01) return "El saldo ya coincide con el real: no hizo falta ajustar";
+    revisar(await supabase.from("tarjeta_movimientos").insert({
+      hogar_id: hogarId,
+      tarjeta_id: tarjetaId,
+      fecha,
+      tipo: diferencia > 0 ? "cargo" : "pago",
+      monto: Math.abs(diferencia),
+      descripcion: `Ajuste de saldo: ${motivo}${nota ? ` – ${nota}` : ""}`,
+    }));
+    const signo = tarjeta.moneda === "USD" ? "US$" : "RD$";
+    return `Ajuste registrado: ${diferencia > 0 ? "+" : "−"}${signo}${Math.abs(diferencia).toFixed(2)} (${motivo}). Saldo: ${signo}${saldoReal.toFixed(2)}`;
   });
 }
 
